@@ -1,0 +1,37 @@
+# Placeholder content showing the event format. Every *.yaml file in this
+# folder is loaded and validated against src/content/schema.ts.
+#
+# Event fields: id, title, text, tone, weight, once, cooldown, priority,
+# conditions, effects (choiceless events) or choices.
+# A choice has `requires` (optional) and exactly one of `result` or `check`.
+# worldFlags starting with `changed_` count as canon changes (bonus prestige).
+
+- id: example_story
+  title: Example Story Event
+  tone: story
+  priority: true
+  once: true
+  conditions:
+    year: { min: 1512, max: 1512 }
+  text: Story events fire ahead of random ones in the year they become eligible.
+  choices:
+    - text: Try to change canon (stat check)
+      check:
+        stat: agility
+        difficulty: 10
+        success:
+          text: You changed the story.
+          effects: { worldFlags: { changed_example: true } }
+        failure:
+          text: Canon holds.
+          effects: { health: -10 }
+    - text: Let it play out
+      result:
+        text: Nothing changes.
+
+- id: example_random
+  title: Example Random Event
+  weight: 10
+  cooldown: 2
+  text: Choiceless events apply their effects right away.
+  effects: { stats: { strength: 1 } }

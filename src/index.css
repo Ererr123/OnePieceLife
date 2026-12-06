@@ -1,0 +1,58 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ink: #2b2118;
+  --color-ink-soft: #5c4a3a;
+  --color-parchment: #f3e9d2;
+  --color-parchment-dark: #e6d5b0;
+  --color-sea: #1f4e6b;
+  --color-sea-deep: #12324a;
+  --color-straw: #d9a521;
+  --color-blood: #9b2c2c;
+  --color-moss: #3f6b3a;
+  --font-display: "Georgia", "Times New Roman", serif;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: radial-gradient(circle at top, var(--color-sea), var(--color-sea-deep));
+  color: var(--color-ink);
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+/* In the components layer so utility classes (e.g. a selected-state bg)
+   can override them. Unlayered CSS would beat every utility in Tailwind v4. */
+@layer components {
+  .panel {
+    @apply rounded-lg border border-ink/20 bg-parchment shadow-lg;
+  }
+
+  .btn {
+    @apply rounded-md border border-ink/30 bg-parchment-dark px-3 py-2 text-sm font-medium text-ink transition
+      hover:bg-straw/40 disabled:cursor-not-allowed disabled:opacity-40;
+  }
+
+  .btn-primary {
+    @apply rounded-md bg-blood px-4 py-2 font-display text-lg font-bold text-parchment shadow transition
+      hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40;
+  }
+
+  /* Selectable option (birthplace cards, gender). */
+  .option {
+    @apply rounded-md border border-ink/20 transition hover:bg-parchment-dark disabled:cursor-not-allowed
+      disabled:opacity-40 disabled:hover:bg-transparent aria-disabled:cursor-not-allowed aria-disabled:opacity-40
+      aria-disabled:hover:bg-transparent;
+  }
+  /* Repeats the disabled variants so a selected-but-locked option (e.g. the
+     only race a birthplace allows) keeps its highlight on hover. */
+  .option-selected {
+    @apply border-blood bg-straw/30 ring-1 ring-blood hover:bg-straw/30 disabled:hover:bg-straw/30
+      aria-disabled:hover:bg-straw/30;
+  }
+}

@@ -1,0 +1,170 @@
+import { produce } from 'immer';
+import { z } from 'zod';
+import { BIRTHPLACES_BY_ID } from '../content/birthplaces';
+import { getVariant } from '../content/races';
+import { applyEffects } from './effects';
+import { SAVE_VERSION } from './life';
+import { INITIAL_META } from './meta';
+import {
+  FACTIONS,
+  GENDERS,
+  RACES,
+  REGIONS,
+  STAT_KEYS,
+  type GameState,
+  type MetaState,
+  type Race,
+} from './types';
+
+const REMOVED_RACES = ['longarm', 'longleg'];
+
+export interface SaveFile {
+  format: 'one-piece-life-save';
+  version: number;
+  exportedAt: string;
+  game: GameState | null;
+  meta: MetaState;
+}
+
+/**
+ * Upgrades older saves step by step. When the GameState shape changes,
+ * bump SAVE_VERSION and add a case here.
+ */
+export function migrateGame(game: GameState | null): GameState | null {
+  if (!game) return null;
+  if (typeof game.version !== 'number') throw new Error('Save has no version number.');
+  let g: GameState = { ...game };
+  // v1 had `sea` instead of birthplace/race/gender. There's no sensible way
+  // to invent those, so the in-progress life is dropped (meta is kept).
+  if (g.version < 2) return null;
+  // v3 added startingBounty; nothing could start with a bounty before Ohara.
+  if (g.version < 3) {
+    g = { ...g, version: 3, character: { ...g.character, startingBounty: 0 } };
+  }
+  // v4 removed the Longarm/Longleg tribes (→ Human) and added race variants.
+  // The default variant's effects are applied so the character really has it.
+  if (g.version < 4) {
+    g = produce(g, (d) => {
+      const oldRace = d.character.race as string;
+      const race: Race = REMOVED_RACES.includes(oldRace) ? 'human' : (oldRace as Race);
+      const variant = getVariant(race);
+      d.character.race = race;
+      d.character.raceVariant = variant?.id ?? null;
+      applyEffects(d, variant?.effects);
+      d.version = 4;
+    });
+  }
+  if (g.version > SAVE_VERSION) {
+    throw new Error(`Save is from a newer version (${g.version}) of the game.`);
+  }
+  // Copy rather than assign: `g` may be frozen by immer after a migration step.
+  return { ...g, version: SAVE_VERSION };
+}
+
+export function migrateMeta(meta: Partial<MetaState> | undefined): MetaState {
+  return { ...INITIAL_META, ...meta };
+}
+
+// ── Validation ───────────────────────────────────────────────────
+// Checks the shape of a (migrated) save so a corrupt or hand-edited file is
+// rejected on import instead of crashing the game on every reload.
+
+const num = z.number().finite();
+const flags = z.record(z.string(), z.union([z.boolean(), z.number(), z.string()]));
+
+const gameSchema = z.looseObject({
+  version: z.literal(SAVE_VERSION),
+  rngState: num,
+  year: num,
+  character: z.looseObject({
+    name: z.string(),
+    age: num,
+    birthYear: num,
+    gender: z.enum(GENDERS),
+    race: z.enum(RACES),
+    raceVariant: z.string().nullable(),
+    birthplace: z.string().refine((id) => BIRTHPLACES_BY_ID.has(id), 'unknown birthplace'),
+    region: z.enum(REGIONS),
+    stats: z.object(Object.fromEntries(STAT_KEYS.map((k) => [k, num])) as Record<(typeof STAT_KEYS)[number], typeof num>),
+    health: num,
+    berries: num,
+    bounty: num,
+    startingBounty: num,
+    reputation: z.object(Object.fromEntries(FACTIONS.map((f) => [f, num])) as Record<(typeof FACTIONS)[number], typeof num>),
+    devilFruit: z.string().nullable(),
+    flags,
+    alive: z.boolean(),
+    causeOfDeath: z.string().nullable(),
+    lifespan: num,
+  }),
+  worldFlags: flags,
+  log: z.array(z.looseObject({ year: num, age: num, text: z.string() })),
+  pendingEvent: z.object({ eventId: z.string() }).nullable(),
+  actionsLeft: num,
+  eventHistory: z.record(z.string(), num),
+});
+
+const metaSchema = z.looseObject({
+  prestige: num,
+  totalPrestigeEarned: num,
+  livesLived: num,
+  achievements: z.array(z.string()),
+  bestBounty: num,
+  oldestAge: num,
+});
+
+function describeIssues(error: z.ZodError): string {
+  return error.issues
+    .slice(0, 3)
+    .map((i) => `${i.path.join('.') || '(root)'}: ${i.message}`)
+    .join('; ');
+}
+
+/** Throws a readable error if a migrated game/meta isn't a valid save. */
+export function validateSave(game: GameState | null, meta: MetaState): void {
+  if (game) {
+    const r = gameSchema.safeParse(game);
+    if (!r.success) throw new Error(`Save file is damaged (${describeIssues(r.error)}).`);
+  }
+  const m = metaSchema.safeParse(meta);
+  if (!m.success) throw new Error(`Save file is damaged (${describeIssues(m.error)}).`);
+}
+
+/** What the zustand persist middleware stores. */
+export interface PersistedState {
+  game: GameState | null;
+  meta: MetaState;
+  lastPrestige: number | null;
+}
+
+/**
+ * Migrates state saved by an older version of the game in the browser.
+ * Throws if it can't be read; the store reports that to the player.
+ */
+export function migratePersisted(persisted: unknown): PersistedState {
+  const p = (persisted ?? {}) as Partial<PersistedState>;
+  const game = migrateGame(p.game ?? null);
+  const meta = migrateMeta(p.meta);
+  validateSave(game, meta);
+  return { game, meta, lastPrestige: p.lastPrestige ?? null };
+}
+
+export function exportSave(game: GameState | null, meta: MetaState): string {
+  const file: SaveFile = {
+    format: 'one-piece-life-save',
+    version: SAVE_VERSION,
+    exportedAt: new Date().toISOString(),
+    game,
+    meta,
+  };
+  return JSON.stringify(file, null, 2);
+}
+
+export function importSave(json: string): { game: GameState | null; meta: MetaState } {
+  const data = JSON.parse(json) as Partial<SaveFile>;
+  if (data.format !== 'one-piece-life-save') throw new Error('Not a One Piece Life save file.');
+  const game = migrateGame(data.game ?? null);
+  const meta = migrateMeta(data.meta);
+  validateSave(game, meta);
+  return { game, meta };
+}

@@ -1,0 +1,124 @@
+import { useEffect, useRef } from 'react';
+import { ACTIONS } from '../engine/life';
+import { FACTIONS, STAT_KEYS, type GameState } from '../engine/types';
+import { useGame } from '../store/gameStore';
+import { EventModal } from './EventModal';
+import { BIRTHPLACES_BY_ID } from '../content/birthplaces';
+import { getRace } from '../content/races';
+import { formatBerries, GENDER_LABELS, RACE_LABELS, REGION_LABELS, STAT_LABELS } from './labels';
+
+const TONE_CLASS = {
+  normal: 'border-ink/20',
+  good: 'border-moss',
+  bad: 'border-blood',
+  story: 'border-straw bg-straw/10',
+} as const;
+
+export function GameScreen({ game }: { game: GameState }) {
+  const ageUp = useGame((s) => s.ageUp);
+  const act = useGame((s) => s.act);
+  const ch = game.character;
+  const variantName = getRace(ch.race).variants?.find((v) => v.id === ch.raceVariant)?.name;
+  const logEnd = useRef<HTMLDivElement>(null);
+
+  // Keyed on the log array, not its length: once the log hits its cap the
+  // length stops changing but new entries keep arriving.
+  useEffect(() => {
+    logEnd.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }, [game.log]);
+
+  return (
+    <div className="grid gap-4 md:grid-cols-[18rem_1fr]">
+      <aside className="panel space-y-4 p-4">
+        <div>
+          <div className="font-display text-xl font-bold">{ch.name}</div>
+          <div className="text-sm text-ink-soft">
+            Age {ch.age} · Year {game.year}
+          </div>
+          <div className="text-sm text-ink-soft">
+            {`${GENDER_LABELS[ch.gender]} ${RACE_LABELS[ch.race]}${variantName ? ` (${variantName})` : ''}`}
+            {` · ${BIRTHPLACES_BY_ID.get(ch.birthplace)?.name} (${REGION_LABELS[ch.region]})`}
+          </div>
+        </div>
+
+        <div>
+          <div className="flex justify-between text-sm">
+            <span>Health</span>
+            <span>{ch.health}/100</span>
+          </div>
+          <div className="mt-1 h-2 overflow-hidden rounded bg-ink/10">
+            <div
+              className={`h-full ${ch.health > 50 ? 'bg-moss' : ch.health > 20 ? 'bg-straw' : 'bg-blood'}`}
+              style={{ width: `${ch.health}%` }}
+            />
+          </div>
+        </div>
+
+        <dl className="grid grid-cols-2 gap-x-3 gap-y-1 text-sm">
+          {STAT_KEYS.map((k) => (
+            <div key={k} className="contents">
+              <dt className="text-ink-soft">{STAT_LABELS[k]}</dt>
+              <dd className="text-right font-mono font-bold">{ch.stats[k]}</dd>
+            </div>
+          ))}
+        </dl>
+
+        <dl className="space-y-1 border-t border-ink/15 pt-3 text-sm">
+          <Row label="Berries" value={formatBerries(ch.berries)} />
+          <Row label="Bounty" value={ch.bounty ? formatBerries(ch.bounty) : 'None'} />
+          <Row label="Devil Fruit" value={ch.devilFruit ?? 'None'} />
+          {FACTIONS.map((f) => (
+            <Row key={f} label={`Rep: ${f}`} value={String(ch.reputation[f])} />
+          ))}
+        </dl>
+      </aside>
+
+      <main className="flex min-h-[60vh] flex-col gap-4">
+        <section className="panel flex-1 overflow-y-auto p-4" style={{ maxHeight: '55vh' }}>
+          <ol className="space-y-2">
+            {game.log.map((entry, i) => (
+              <li key={i} className={`border-l-4 py-1 pl-3 text-sm ${TONE_CLASS[entry.tone ?? 'normal']}`}>
+                <span className="mr-2 font-mono text-xs text-ink-soft">age {entry.age}</span>
+                {entry.text}
+              </li>
+            ))}
+          </ol>
+          <div ref={logEnd} />
+        </section>
+
+        <section className="panel space-y-3 p-4">
+          <div className="flex items-baseline justify-between">
+            <h3 className="font-display font-bold">This Year</h3>
+            <span className="text-sm text-ink-soft">{game.actionsLeft} actions left</span>
+          </div>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {ACTIONS.filter((a) => ch.age >= a.minAge).map((a) => (
+              <button
+                key={a.id}
+                className="btn"
+                disabled={game.actionsLeft <= 0 || !!game.pendingEvent}
+                onClick={() => act(a.id)}
+              >
+                {a.label}
+              </button>
+            ))}
+          </div>
+          <button className="btn-primary w-full" onClick={ageUp} disabled={!!game.pendingEvent}>
+            Age Up →
+          </button>
+        </section>
+      </main>
+
+      {game.pendingEvent && <EventModal game={game} />}
+    </div>
+  );
+}
+
+function Row({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex justify-between gap-2">
+      <dt className="capitalize text-ink-soft">{label}</dt>
+      <dd className="truncate text-right font-medium">{value}</dd>
+    </div>
+  );
+}

@@ -1,0 +1,121 @@
+export const STAT_KEYS = [
+  'strength',
+  'agility',
+  'endurance',
+  'intellect',
+  'charisma',
+  'willpower',
+] as const;
+export type StatKey = (typeof STAT_KEYS)[number];
+export type Stats = Record<StatKey, number>;
+
+/** Broad areas of the world. Birthplaces belong to one; events can gate on it. */
+export const REGIONS = [
+  'east_blue',
+  'west_blue',
+  'north_blue',
+  'south_blue',
+  'paradise',
+  'new_world',
+  'sky_island',
+  'calm_belt',
+  'red_line',
+  'fishman_island',
+] as const;
+export type Region = (typeof REGIONS)[number];
+
+export const GENDERS = ['male', 'female', 'nonbinary'] as const;
+export type Gender = (typeof GENDERS)[number];
+
+/** Definitions (cost, perks, drawbacks) live in src/content/races.ts. */
+export const RACES = [
+  'human',
+  'fishman',
+  'merfolk',
+  'mink',
+  'dwarf',
+  'skypiean',
+  'giant',
+  'buccaneer',
+  'oni',
+  'lunarian',
+  'three_eye',
+  'celestial_dragon',
+] as const;
+export type Race = (typeof RACES)[number];
+
+export const FACTIONS = ['marines', 'pirates', 'revolutionaries'] as const;
+export type Faction = (typeof FACTIONS)[number];
+
+export type FlagValue = boolean | number | string;
+
+export interface Character {
+  name: string;
+  age: number;
+  birthYear: number;
+  gender: Gender;
+  race: Race;
+  /** Sub-type for races that have them (Mink: rabbit, Fish-Man: shark…), else null. */
+  raceVariant: string | null;
+  birthplace: string;
+  region: Region;
+  stats: Stats;
+  health: number; // 0–100
+  berries: number;
+  bounty: number;
+  /** Bounty you were born with (e.g. Ohara). Prestige only counts bounty earned beyond this. */
+  startingBounty: number;
+  reputation: Record<Faction, number>;
+  devilFruit: string | null;
+  flags: Record<string, FlagValue>;
+  alive: boolean;
+  causeOfDeath: string | null;
+  /** Age at which old age starts killing you; hidden from the player. */
+  lifespan: number;
+}
+
+export interface LogEntry {
+  year: number;
+  age: number;
+  text: string;
+  tone?: 'normal' | 'good' | 'bad' | 'story';
+}
+
+export interface PendingEvent {
+  eventId: string;
+}
+
+export interface GameState {
+  version: number;
+  rngState: number;
+  year: number;
+  character: Character;
+  worldFlags: Record<string, FlagValue>;
+  log: LogEntry[];
+  pendingEvent: PendingEvent | null;
+  actionsLeft: number;
+  /** eventId -> year it last fired */
+  eventHistory: Record<string, number>;
+}
+
+export interface MetaState {
+  prestige: number;
+  totalPrestigeEarned: number;
+  livesLived: number;
+  achievements: string[];
+  bestBounty: number;
+  oldestAge: number;
+}
+
+export interface NewLifeInput {
+  name: string;
+  gender: Gender;
+  birthplace: string;
+  /** Ignored when the birthplace forces a race. */
+  race: Race;
+  /** Variant id for races with variants; defaults to the first one. */
+  raceVariant?: string;
+  /** Points allocated on top of base stats. */
+  allocation: Stats;
+  seed: number;
+}

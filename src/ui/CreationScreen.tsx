@@ -1,0 +1,309 @@
+import { useState } from 'react';
+import { BIRTHPLACES, getBirthplace } from '../content/birthplaces';
+import { getRace, getVariant, RACES_DATA } from '../content/races';
+import { fallbackRace, raceConflict, resolveRace } from '../content/compatibility';
+import { BASE_STAT, creationPoints, emptyStats, pointsForStats, raceCost } from '../engine/life';
+import { randomSeed } from '../engine/rng';
+import { GENDERS, STAT_KEYS, type Gender, type Race, type StatKey } from '../engine/types';
+import { useGame } from '../store/gameStore';
+import { GENDER_LABELS, REGION_LABELS, STAT_LABELS } from './labels';
+
+export function CreationScreen() {
+  const meta = useGame((s) => s.meta);
+  const startLife = useGame((s) => s.startLife);
+  const [name, setName] = useState('');
+  const [gender, setGender] = useState<Gender>('male');
+  const [birthplaceId, setBirthplaceId] = useState('loguetown');
+  /** The player's own race pick; a birthplace may override it. */
+  const [chosenRace, setChosenRace] = useState<Race>('human');
+  /** Variant pick per race, so switching races and back keeps it. */
+  const [variants, setVariants] = useState<Partial<Record<Race, string>>>({});
+  const [alloc, setAlloc] = useState(emptyStats());
+
+  const birthplace = getBirthplace(birthplaceId);
+  const raceId = resolveRace(birthplaceId, chosenRace);
+  const race = getRace(raceId);
+  const variant = getVariant(raceId, variants[raceId]);
+  const total = creationPoints(meta);
+  const budget = pointsForStats(meta, birthplaceId, chosenRace);
+  const spent = STAT_KEYS.reduce((s, k) => s + alloc[k], 0);
+  const left = budget - spent;
+  const effectiveGender = birthplace.forcedGender ?? gender;
+
+  const statBonus = (k: StatKey) =>
+    (race.effects.stats?.[k] ?? 0) + (variant?.effects.stats?.[k] ?? 0) + (birthplace.effects.stats?.[k] ?? 0);
+
+  /** Apply a birthplace/race change, refunding stats if the new budget can't cover them. */
+  const choose = (nextBirthplace: string, nextRace: Race) => {
+    setBirthplaceId(nextBirthplace);
+    setChosenRace(nextRace);
+    if (spent > pointsForStats(meta, nextBirthplace, nextRace)) setAlloc(emptyStats());
+  };
+
+  /**
+   * The race to have after moving to another birthplace: keep the pick if it
+   * can be born there, take the native race on restricted birthplaces, and
+   * otherwise fall back to Human. The pick always matches what's shown, so a
+   * hidden earlier choice can't affect prices.
+   */
+  const raceAfterMoving = (nextBirthplace: string): Race => fallbackRace(nextBirthplace, chosenRace);
+
+  const bump = (k: StatKey, d: number) =>
+    setAlloc((a) => {
+      const next = a[k] + d;
+      if (next < 0 || (d > 0 && left <= 0)) return a;
+      return { ...a, [k]: next };
+    });
+
+  const paidRace = raceCost(birthplaceId, chosenRace);
+
+  return (
+    <div className="panel space-y-6 p-5 sm:p-8">
+      <div>
+        <h2 className="font-display text-2xl font-bold">A New Life</h2>
+        <p className="mt-1 text-ink-soft">
+          You died in another world and woke up in this one, knowing the story ahead. Life #
+          {meta.livesLived + 1}
+          {meta.totalPrestigeEarned > 0 && ` · ${meta.totalPrestigeEarned} prestige earned so far`}
+        </p>
+      </div>
+
+      <div className="sticky top-0 z-10 -mx-2 rounded-md bg-parchment-dark px-3 py-2 text-sm shadow">
+        <span className={left > 0 ? 'font-bold text-blood' : 'text-ink-soft'}>{left} points left</span>
+        <span className="text-ink-soft">
+          {' '}
+          · {total} total · birthplace {signedCost(birthplace.cost)} · race{' '}
+          {birthplace.nativeRaces ? 'included' : signedCost(paidRace)}
+        </span>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-[1fr_auto]">
+        <label className="block">
+          <span className="text-sm font-semibold">Name</span>
+          <input
+            className="mt-1 w-full rounded-md border border-ink/30 bg-white/60 px-3 py-2"
+            value={name}
+            maxLength={30}
+            placeholder="Your new name"
+            onChange={(e) => setName(e.target.value)}
+          />
+        </label>
+        <div>
+          <span className="text-sm font-semibold">Gender</span>
+          <div className="mt-1 flex gap-2" role="radiogroup" aria-label="Gender">
+            {GENDERS.map((g) => {
+              const selected = effectiveGender === g;
+              return (
+                <button
+                  key={g}
+                  role="radio"
+                  aria-checked={selected}
+                  className={`option px-3 py-2 text-sm font-medium ${selected ? 'option-selected' : ''}`}
+                  disabled={!!birthplace.forcedGender && birthplace.forcedGender !== g}
+                  onClick={() => setGender(g)}
+                >
+                  {GENDER_LABELS[g]}
+                </button>
+              );
+            })}
+          </div>
+          {birthplace.forcedGender && (
+            <p className="mt-1 text-xs text-blood">
+              {birthplace.name} sets gender to {GENDER_LABELS[birthplace.forcedGender]}.
+            </p>
+          )}
+        </div>
+      </div>
+
+      <section>
+        <span className="text-sm font-semibold">Birthplace</span>
+        <div className="mt-2 grid gap-2 sm:grid-cols-2">
+          {BIRTHPLACES.map((b) => (
+            <button
+              key={b.id}
+              aria-pressed={birthplaceId === b.id}
+              onClick={() => choose(b.id, raceAfterMoving(b.id))}
+              disabled={pointsForStats(meta, b.id, raceAfterMoving(b.id)) < 0}
+              className={`option flex flex-col justify-start p-3 text-left ${
+                birthplaceId === b.id ? 'option-selected' : ''
+              }`}
+            >
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="font-semibold">{b.name}</span>
+                <CostBadge cost={b.cost} />
+              </div>
+              <div className="text-xs tracking-wide text-ink-soft uppercase">{REGION_LABELS[b.region]}</div>
+              <p className="mt-1 text-xs text-ink-soft">{b.blurb}</p>
+              <ul className="mt-2 space-y-0.5 text-xs">
+                {b.perks.map((p) => (
+                  <li key={p}>• {p}</li>
+                ))}
+              </ul>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <section>
+        <span className="text-sm font-semibold">Race</span>
+        {birthplace.nativeRaces && (
+          <p className="mt-1 text-xs text-blood">
+            {birthplace.raceRule} The race cost is included in the birthplace.
+          </p>
+        )}
+        <div className="mt-2 grid gap-2 sm:grid-cols-2">
+          {RACES_DATA.filter((r) => r.selectable || birthplace.nativeRaces?.includes(r.id)).map((r) => {
+            const native = !!birthplace.nativeRaces?.includes(r.id);
+            const conflict = raceConflict(birthplaceId, r.id);
+            const affordable = pointsForStats(meta, birthplaceId, r.id) >= 0;
+            const selected = raceId === r.id;
+            const onlyChoice = native && birthplace.nativeRaces!.length === 1;
+            return (
+              <button
+                key={r.id}
+                aria-pressed={selected}
+                // aria-disabled (not disabled) keeps blocked cards focusable, so
+                // screen readers can reach the reason shown on the card.
+                aria-disabled={!!conflict || !affordable || onlyChoice}
+                onClick={() => {
+                  if (!conflict && affordable && !onlyChoice) choose(birthplaceId, r.id);
+                }}
+                className={`option flex flex-col justify-start p-3 text-left ${selected ? 'option-selected' : ''} ${
+                  onlyChoice ? 'aria-disabled:opacity-100' : ''
+                }`}
+              >
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="font-semibold">{r.name}</span>
+                  {native ? (
+                    <span className="rounded bg-ink/10 px-1.5 text-xs font-bold">Included</span>
+                  ) : r.cost !== undefined ? (
+                    <CostBadge cost={r.cost} />
+                  ) : null}
+                </div>
+                {r.homelands && !conflict && (
+                  <p className="text-xs tracking-wide text-ink-soft uppercase">
+                    Native to {r.homelands.map((h) => getBirthplace(h).name).join(', ')}
+                  </p>
+                )}
+                {conflict && <p className="mt-1 text-xs font-semibold text-blood">🚫 {conflict}</p>}
+                {!conflict && !affordable && (
+                  <p className="mt-1 text-xs font-semibold text-blood">Not enough points.</p>
+                )}
+                <p className="mt-1 text-xs text-ink-soft">{r.blurb}</p>
+                <ul className="mt-2 space-y-0.5 text-xs">
+                  {r.advantages.map((p) => (
+                    <li key={p} className="text-moss">
+                      + {p}
+                    </li>
+                  ))}
+                  {r.drawbacks.map((p) => (
+                    <li key={p} className="text-blood">
+                      − {p}
+                    </li>
+                  ))}
+                </ul>
+              </button>
+            );
+          })}
+        </div>
+
+        {race.variants && (
+          <div className="mt-4">
+            <span className="text-sm font-semibold">{race.name} type</span>
+            <div className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-4" role="radiogroup" aria-label={`${race.name} type`}>
+              {race.variants.map((v) => {
+                const selected = variant?.id === v.id;
+                return (
+                  <button
+                    key={v.id}
+                    role="radio"
+                    aria-checked={selected}
+                    onClick={() => setVariants((m) => ({ ...m, [raceId]: v.id }))}
+                    className={`option flex flex-col justify-start p-3 text-left ${selected ? 'option-selected' : ''}`}
+                  >
+                    <span className="font-semibold">{v.name}</span>
+                    <p className="mt-1 text-xs text-ink-soft">{v.blurb}</p>
+                    <ul className="mt-2 space-y-0.5 text-xs">
+                      {v.advantages.map((p) => (
+                        <li key={p} className="text-moss">
+                          + {p}
+                        </li>
+                      ))}
+                      {v.drawbacks?.map((p) => (
+                        <li key={p} className="text-blood">
+                          − {p}
+                        </li>
+                      ))}
+                    </ul>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </section>
+
+      <section>
+        <span className="text-sm font-semibold">Talents</span>
+        <div className="mt-2 grid gap-2 sm:grid-cols-2">
+          {STAT_KEYS.map((k) => {
+            const bonus = statBonus(k);
+            const value = Math.max(0, BASE_STAT + alloc[k] + bonus);
+            return (
+              <div key={k} className="flex items-center justify-between rounded-md bg-parchment-dark/60 px-3 py-2">
+                <span>
+                  {STAT_LABELS[k]}
+                  {bonus !== 0 && (
+                    <span className={`ml-1 text-xs ${bonus > 0 ? 'text-moss' : 'text-blood'}`}>
+                      ({bonus > 0 ? '+' : ''}
+                      {bonus})
+                    </span>
+                  )}
+                </span>
+                <div className="flex items-center gap-2">
+                  <button className="btn px-2 py-0.5" onClick={() => bump(k, -1)} disabled={alloc[k] === 0}>
+                    −
+                  </button>
+                  <span className="w-6 text-center font-mono font-bold">{value}</span>
+                  <button className="btn px-2 py-0.5" onClick={() => bump(k, 1)} disabled={left <= 0}>
+                    +
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      <button
+        className="btn-primary w-full"
+        disabled={left < 0}
+        onClick={() =>
+          startLife({
+            name,
+            gender: effectiveGender,
+            birthplace: birthplaceId,
+            race: chosenRace,
+            raceVariant: variant?.id,
+            allocation: alloc,
+            seed: randomSeed(),
+          })
+        }
+      >
+        Be Reborn
+      </button>
+    </div>
+  );
+}
+
+const signedCost = (cost: number) => (cost >= 0 ? `−${cost}` : `+${-cost}`);
+
+function CostBadge({ cost }: { cost: number }) {
+  if (cost === 0) return <span className="rounded bg-ink/10 px-1.5 text-xs font-bold">Free</span>;
+  const grants = cost < 0;
+  return (
+    <span className={`rounded px-1.5 text-xs font-bold text-parchment ${grants ? 'bg-moss' : 'bg-blood'}`}>
+      {grants ? `+${-cost}` : `−${cost}`} pts
+    </span>
+  );
+}
