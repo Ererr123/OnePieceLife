@@ -1,6 +1,7 @@
 import { parse } from 'yaml';
 import { BIRTHPLACES_BY_ID } from './birthplaces';
-import { eventFileSchema, type GameEvent } from './schema';
+import { DEVIL_FRUITS_BY_ID } from './devilFruits';
+import { eventFileSchema, type Effects, type GameEvent } from './schema';
 
 export interface Content {
   events: GameEvent[];
@@ -24,10 +25,27 @@ export function buildContent(files: Record<string, string>): Content {
       throw new Error(`Invalid content in ${file}:\n${issues}`);
     }
     for (const event of result.data) {
-      const conds = [event.conditions, ...(event.choices ?? []).map((c) => c.requires)];
+      const choices = event.choices ?? [];
+      const conds = [
+        event.conditions,
+        ...choices.flatMap((c) => [c.requires, c.check?.advantage, c.check?.disadvantage]),
+      ];
       for (const id of conds.flatMap((c) => c?.birthplace ?? [])) {
         if (!BIRTHPLACES_BY_ID.has(id)) {
           throw new Error(`Unknown birthplace "${id}" in event "${event.id}" (${file})`);
+        }
+      }
+      const effects: (Effects | undefined)[] = [
+        event.effects,
+        ...choices.flatMap((c) => [c.result?.effects, c.check?.success.effects, c.check?.failure.effects]),
+      ];
+      const fruitIds = [
+        ...conds.flatMap((c) => c?.devilFruit ?? []),
+        ...effects.flatMap((e) => [e?.devilFruit, e?.holdFruit].filter((id): id is string => !!id)),
+      ];
+      for (const id of fruitIds) {
+        if (!DEVIL_FRUITS_BY_ID.has(id)) {
+          throw new Error(`Unknown devil fruit "${id}" in event "${event.id}" (${file})`);
         }
       }
       if (eventsById.has(event.id)) {

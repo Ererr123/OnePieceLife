@@ -76,6 +76,8 @@ export interface Character {
   startingBounty: number;
   reputation: Record<Faction, number>;
   devilFruit: string | null;
+  /** Uneaten fruits you carry: sell them, give them away, or eat one if you have none. */
+  heldFruits: string[];
   flags: Record<string, FlagValue>;
   alive: boolean;
   causeOfDeath: string | null;
@@ -126,6 +128,8 @@ export interface NewLifeInput {
   raceVariant?: string;
   /** Buy the Will of D. (costs WILL_OF_D.cost points). */
   willOfD?: boolean;
+  /** Start with this devil fruit (an id from content/devilFruits.ts), bought with points. */
+  devilFruit?: string | null;
   /** Points added on top of BASE_STAT per score (bought with escalating point-buy costs). */
   allocation: Stats;
   seed: number;

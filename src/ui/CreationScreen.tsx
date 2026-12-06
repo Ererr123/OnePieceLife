@@ -3,6 +3,7 @@ import { BIRTHPLACES, getBirthplace } from '../content/birthplaces';
 import { getRace, getVariant, RACES_DATA } from '../content/races';
 import { fallbackRace, raceConflict, resolveRace } from '../content/compatibility';
 import { WILL_OF_D, willOfDConflict } from '../content/willOfD';
+import { DEVIL_FRUITS, FRUIT_CURSE_TEXT, FRUIT_TYPE_LABELS, getDevilFruit } from '../content/devilFruits';
 import { BASE_STAT, creationPoints, emptyStats, pointsForStats, raceCost } from '../engine/life';
 import { displayName } from '../engine/names';
 import { allocationCost, CREATION_MAX, formatModifier, nextPointCost } from '../engine/stats';
@@ -24,20 +25,23 @@ export function CreationScreen() {
   const [alloc, setAlloc] = useState(emptyStats());
   /** Always valid for the current race: cleared when a pick makes it impossible. */
   const [willOfD, setWillOfD] = useState(false);
+  const [fruitId, setFruitId] = useState<string | null>(null);
+  const fruit = fruitId ? getDevilFruit(fruitId) : null;
 
   const birthplace = getBirthplace(birthplaceId);
   const raceId = resolveRace(birthplaceId, chosenRace);
   const race = getRace(raceId);
   const variant = getVariant(raceId, variants[raceId]);
   const total = creationPoints(meta);
-  const budget = pointsForStats(meta, birthplaceId, chosenRace, willOfD);
+  const budget = pointsForStats(meta, birthplaceId, chosenRace, willOfD, fruitId);
   const spent = allocationCost(alloc);
   const left = budget - spent;
   const effectiveGender = birthplace.forcedGender ?? gender;
 
   const statBonus = (k: StatKey) =>
     (race.effects.stats?.[k] ?? 0) + (variant?.effects.stats?.[k] ?? 0) + (birthplace.effects.stats?.[k] ?? 0) +
-    (willOfD ? (WILL_OF_D.effects.stats?.[k] ?? 0) : 0);
+    (willOfD ? (WILL_OF_D.effects.stats?.[k] ?? 0) : 0) +
+    (fruit?.effects.stats?.[k] ?? 0);
 
   /** Apply a birthplace/race change, refunding stats if the new budget can't cover them. */
   const choose = (nextBirthplace: string, nextRace: Race) => {
@@ -45,7 +49,7 @@ export function CreationScreen() {
     setBirthplaceId(nextBirthplace);
     setChosenRace(nextRace);
     setWillOfD(keepD);
-    if (spent > pointsForStats(meta, nextBirthplace, nextRace, keepD)) setAlloc(emptyStats());
+    if (spent > pointsForStats(meta, nextBirthplace, nextRace, keepD, fruitId)) setAlloc(emptyStats());
   };
 
   /** Whether the Will of D. survives a move to this birthplace + race. */
@@ -53,12 +57,19 @@ export function CreationScreen() {
     willOfD && !willOfDConflict(resolveRace(nextBirthplace, nextRace));
 
   const dConflict = willOfDConflict(raceId);
-  const dAffordable = pointsForStats(meta, birthplaceId, chosenRace, true) >= 0;
+  const dAffordable = pointsForStats(meta, birthplaceId, chosenRace, true, fruitId) >= 0;
   const toggleWillOfD = () => {
     if (willOfD) return setWillOfD(false);
     if (dConflict || !dAffordable) return;
     setWillOfD(true);
-    if (spent > pointsForStats(meta, birthplaceId, chosenRace, true)) setAlloc(emptyStats());
+    if (spent > pointsForStats(meta, birthplaceId, chosenRace, true, fruitId)) setAlloc(emptyStats());
+  };
+
+  const fruitAffordable = (id: string | null) => pointsForStats(meta, birthplaceId, chosenRace, willOfD, id) >= 0;
+  const pickFruit = (id: string | null) => {
+    if (!fruitAffordable(id)) return;
+    setFruitId(id);
+    if (spent > pointsForStats(meta, birthplaceId, chosenRace, willOfD, id)) setAlloc(emptyStats());
   };
 
   /**
@@ -97,6 +108,7 @@ export function CreationScreen() {
           · {total} total · birthplace {signedCost(birthplace.cost)} · race{' '}
           {birthplace.nativeRaces ? 'included' : signedCost(paidRace)}
           {willOfD && ` · Will of D. ${signedCost(WILL_OF_D.cost)}`}
+          {fruit && ` · fruit ${signedCost(fruit.cost)}`}
         </span>
       </div>
 
@@ -151,7 +163,9 @@ export function CreationScreen() {
               key={b.id}
               aria-pressed={birthplaceId === b.id}
               onClick={() => choose(b.id, raceAfterMoving(b.id))}
-              disabled={pointsForStats(meta, b.id, raceAfterMoving(b.id), keepsWillOfD(b.id, raceAfterMoving(b.id))) < 0}
+              disabled={
+                pointsForStats(meta, b.id, raceAfterMoving(b.id), keepsWillOfD(b.id, raceAfterMoving(b.id)), fruitId) < 0
+              }
               className={`option flex flex-col justify-start p-3 text-left ${
                 birthplaceId === b.id ? 'option-selected' : ''
               }`}
@@ -183,7 +197,7 @@ export function CreationScreen() {
           {RACES_DATA.filter((r) => r.selectable || birthplace.nativeRaces?.includes(r.id)).map((r) => {
             const native = !!birthplace.nativeRaces?.includes(r.id);
             const conflict = raceConflict(birthplaceId, r.id);
-            const affordable = pointsForStats(meta, birthplaceId, r.id, keepsWillOfD(birthplaceId, r.id)) >= 0;
+            const affordable = pointsForStats(meta, birthplaceId, r.id, keepsWillOfD(birthplaceId, r.id), fruitId) >= 0;
             const selected = raceId === r.id;
             const onlyChoice = native && birthplace.nativeRaces!.length === 1;
             return (
@@ -304,6 +318,68 @@ export function CreationScreen() {
       </section>
 
       <section>
+        <span className="text-sm font-semibold">Devil Fruit</span>
+        <p className="mt-1 text-xs text-ink-soft">
+          You know where these fruits will turn up. Grab one before anyone else does. {FRUIT_CURSE_TEXT}.
+        </p>
+        <div className="mt-2 grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="Devil Fruit">
+          <button
+            role="radio"
+            aria-checked={fruitId === null}
+            onClick={() => pickFruit(null)}
+            className={`option flex flex-col justify-start p-3 text-left ${fruitId === null ? 'option-selected' : ''}`}
+          >
+            <div className="flex items-baseline justify-between gap-2">
+              <span className="font-semibold">No fruit</span>
+              <CostBadge cost={0} />
+            </div>
+            <p className="mt-1 text-xs text-ink-soft">
+              Keep the sea as your friend. You can still find a fruit later, if you know where to look.
+            </p>
+          </button>
+          {DEVIL_FRUITS.map((f) => {
+            const selected = fruitId === f.id;
+            const affordable = selected || fruitAffordable(f.id);
+            return (
+              <button
+                key={f.id}
+                role="radio"
+                aria-checked={selected}
+                aria-disabled={!affordable}
+                onClick={() => pickFruit(f.id)}
+                className={`option flex flex-col justify-start p-3 text-left ${selected ? 'option-selected' : ''}`}
+              >
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="font-semibold">{f.name}</span>
+                  <CostBadge cost={f.cost} />
+                </div>
+                <div className="text-xs tracking-wide text-ink-soft uppercase">
+                  {FRUIT_TYPE_LABELS[f.type]} · {f.english}
+                </div>
+                {!affordable && <p className="mt-1 text-xs font-semibold text-blood">Not enough points.</p>}
+                <p className="mt-1 text-xs text-ink-soft">{f.blurb}</p>
+                {f.canonUser && (
+                  <p className="mt-1 text-xs text-ink-soft italic">In canon, this fruit belongs to {f.canonUser}.</p>
+                )}
+                <ul className="mt-2 space-y-0.5 text-xs">
+                  {f.advantages.map((p) => (
+                    <li key={p} className="text-moss">
+                      + {p}
+                    </li>
+                  ))}
+                  {f.drawbacks.map((p) => (
+                    <li key={p} className="text-blood">
+                      − {p}
+                    </li>
+                  ))}
+                </ul>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      <section>
         <span className="text-sm font-semibold">Ability Scores</span>
         <p className="mt-1 text-xs text-ink-soft">
           Scores start at 8 and can be bought up to {CREATION_MAX}; 14 and 15 cost 2 points each. 10 is an ordinary
@@ -358,6 +434,7 @@ export function CreationScreen() {
             race: chosenRace,
             raceVariant: variant?.id,
             willOfD,
+            devilFruit: fruitId,
             allocation: alloc,
             seed: randomSeed(),
           })

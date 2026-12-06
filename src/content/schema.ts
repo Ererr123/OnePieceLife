@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { FRUIT_TYPES } from './devilFruits';
 import { FACTIONS, GENDERS, RACES, REGIONS, STAT_KEYS } from '../engine/types';
 
 const statKey = z.enum(STAT_KEYS);
@@ -24,6 +25,11 @@ export const conditionsSchema = z
     worldFlags: z.record(z.string(), flagValue).optional(),
     notWorldFlags: z.array(z.string()).optional(),
     hasDevilFruit: z.boolean().optional(),
+    /** Whether you carry any uneaten fruit. */
+    holdsFruit: z.boolean().optional(),
+    /** Fruit ids from content/devilFruits.ts. */
+    devilFruit: z.array(z.string()).optional(),
+    fruitType: z.array(z.enum(FRUIT_TYPES)).optional(),
   })
   .strict();
 
@@ -38,7 +44,15 @@ export const effectsSchema = z
     worldFlags: z.record(z.string(), flagValue).optional(),
     /** Experience (levels up, grants Ability Score Improvements). */
     xp: z.number().int().nonnegative().optional(),
+    /**
+     * Get this fruit (an id from content/devilFruits.ts): eaten if you have
+     * none yet, otherwise carried (you can't eat a second one).
+     */
     devilFruit: z.string().optional(),
+    /** Carry this fruit without eating it. */
+    holdFruit: z.string().optional(),
+    /** Hand over the first fruit you carry (e.g. a gift to a friend). */
+    giveAwayFruit: z.literal(true).optional(),
     death: z.string().optional(),
   })
   .strict();

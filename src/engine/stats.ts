@@ -1,3 +1,4 @@
+import { DEVIL_FRUITS_BY_ID } from '../content/devilFruits';
 import { getRace, getVariant } from '../content/races';
 import { WILL_OF_D } from '../content/willOfD';
 import { pushLog } from './log';
@@ -50,12 +51,13 @@ export function formatModifier(score: number): string {
   return m >= 0 ? `+${m}` : `−${-m}`;
 }
 
-/** Where training starts to slow down for this score (race and Will of D. raise it). */
+/** Where training starts to slow down for this score (race, Will of D. and some fruits raise it). */
 export function naturalLimit(ch: Character, stat: StatKey): number {
   const race = getRace(ch.race);
   const variant = race.variants?.some((v) => v.id === ch.raceVariant) ? getVariant(ch.race, ch.raceVariant) : null;
   const bonus =
-    (race.capBonus?.[stat] ?? 0) + (variant?.capBonus?.[stat] ?? 0) + (ch.willOfD ? (WILL_OF_D.capBonus[stat] ?? 0) : 0);
+    (race.capBonus?.[stat] ?? 0) + (variant?.capBonus?.[stat] ?? 0) + (ch.willOfD ? (WILL_OF_D.capBonus[stat] ?? 0) : 0) +
+    ((ch.devilFruit !== null && DEVIL_FRUITS_BY_ID.get(ch.devilFruit)?.capBonus?.[stat]) || 0);
   return Math.min(STAT_MAX, HUMAN_CAP + bonus);
 }
 

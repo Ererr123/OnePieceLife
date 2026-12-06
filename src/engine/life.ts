@@ -4,9 +4,10 @@ import { getBirthplace } from '../content/birthplaces';
 import { getRace, getVariant } from '../content/races';
 import { raceConflict, resolveRace } from '../content/compatibility';
 import type { Choice, GameEvent, Outcome } from '../content/schema';
+import { fruitName, fruitValue, getDevilFruit } from '../content/devilFruits';
 import { WILL_OF_D, willOfDConflict } from '../content/willOfD';
 import { checkConditions } from './conditions';
-import { applyEffects, describeEffects, kill } from './effects';
+import { applyEffects, describeEffects, eatFruit, kill } from './effects';
 import { pushLog } from './log';
 import { displayName } from './names';
 import { Rng } from './rng';
@@ -40,7 +41,7 @@ import {
   type Stats,
 } from './types';
 
-export const SAVE_VERSION = 6;
+export const SAVE_VERSION = 7;
 export const ACTIONS_PER_YEAR = 3;
 /** Every route starts at START_AGE; a birthplace may override the birth year (see Ohara). */
 export const BIRTH_YEAR = DEFAULT_BIRTH_YEAR;
@@ -70,20 +71,22 @@ export function raceCost(birthplaceId: string, chosen: Race): number {
 }
 
 /**
- * Points left for stats after birthplace, race and the Will of D.
- * (A negative birthplace cost grants points.)
+ * Points left for stats after birthplace, race, the Will of D. and a devil
+ * fruit. (A negative birthplace cost grants points.)
  */
 export function pointsForStats(
   meta: MetaState,
   birthplaceId: string,
   race: Race = 'human',
   willOfD = false,
+  devilFruit: string | null = null,
 ): number {
   return (
     creationPoints(meta) -
     getBirthplace(birthplaceId).cost -
     raceCost(birthplaceId, race) -
-    (willOfD ? WILL_OF_D.cost : 0)
+    (willOfD ? WILL_OF_D.cost : 0) -
+    (devilFruit ? getDevilFruit(devilFruit).cost : 0)
   );
 }
 
@@ -105,9 +108,11 @@ export function newLife(input: NewLifeInput, meta: MetaState): GameState {
     throw new Error(`Scores can only be bought up to ${CREATION_MAX}`);
   }
   const spent = allocationCost(input.allocation);
-  const budget = pointsForStats(meta, birthplace.id, input.race, willOfD);
+  const fruit = input.devilFruit ? getDevilFruit(input.devilFruit) : null;
+  const budget = pointsForStats(meta, birthplace.id, input.race, willOfD, fruit?.id ?? null);
   if (budget < 0) {
-    throw new Error(`Not enough points for ${birthplace.name} + ${race.name}${willOfD ? ' + Will of D.' : ''}`);
+    const extras = [willOfD && 'Will of D.', fruit?.name].filter(Boolean).join(' + ');
+    throw new Error(`Not enough points for ${birthplace.name} + ${race.name}${extras ? ` + ${extras}` : ''}`);
   }
   if (spent > budget) throw new Error('Too many creation points spent');
 
@@ -142,6 +147,7 @@ export function newLife(input: NewLifeInput, meta: MetaState): GameState {
       startingBounty: 0,
       reputation: { marines: 0, pirates: 0, revolutionaries: 0 },
       devilFruit: null,
+      heldFruits: [],
       flags: {},
       alive: true,
       causeOfDeath: null,
@@ -157,6 +163,8 @@ export function newLife(input: NewLifeInput, meta: MetaState): GameState {
   applyEffects(state, variant?.effects);
   applyEffects(state, birthplace.effects);
   if (willOfD) applyEffects(state, WILL_OF_D.effects);
+  // Marked so the "eat a Devil Fruit" achievement still has to be earned in play.
+  if (fruit) applyEffects(state, { devilFruit: fruit.id, flags: { fruit_from_creation: true } });
   const ch = state.character;
   ch.startingBounty = ch.bounty;
   ch.lifespan = rng.int(65, 85) + Math.max(0, modifier(ch.stats.endurance)) * 2;
@@ -168,6 +176,14 @@ export function newLife(input: NewLifeInput, meta: MetaState): GameState {
       `Year ${year}, ${birthplace.name}. At ${startAge} years old, ${shownName} wakes from a fever with memories of another life, and of a story about a boy in a straw hat. The Great Pirate Era has begun. You know how it unfolds... for now.`,
     tone: 'story',
   });
+  if (fruit) {
+    pushLog(state, {
+      text: `Not long after, you find a strange swirled fruit you recognize at once: the ${fruit.name}. It tastes horrible. You eat every bite.${
+        fruit.canonUser ? ` In the story you remember, ${fruit.canonUser} ate this fruit. Not anymore.` : ''
+      }`,
+      tone: 'story',
+    });
+  }
   return state;
 }
 
@@ -300,6 +316,42 @@ const STAT_NAMES: Record<StatKey, string> = {
   charisma: 'Charisma',
   willpower: 'Willpower',
 };
+
+/** Sell a carried fruit on the black market. */
+export function sellFruit(prev: GameState, index: number): GameState {
+  const id = prev.character.heldFruits[index];
+  if (id === undefined || !prev.character.alive || prev.pendingEvent) return prev;
+  return produce(prev, (state) => {
+    const ch = state.character;
+    const price = fruitValue(id);
+    ch.heldFruits.splice(index, 1);
+    ch.berries += price;
+    pushLog(state, {
+      text: `You sell the ${fruitName(id)} to a black-market broker for ${price.toLocaleString('en-US')} ฿. Someone, somewhere, is about to get very dangerous.`,
+      tone: 'good',
+    });
+  });
+}
+
+/**
+ * Eat a carried fruit. With no fruit yet you gain its power; with one
+ * already, your body tears itself apart, as it does for everyone in canon.
+ */
+export function eatHeldFruit(prev: GameState, index: number): GameState {
+  const id = prev.character.heldFruits[index];
+  if (id === undefined || !prev.character.alive || prev.pendingEvent) return prev;
+  return produce(prev, (state) => {
+    const ch = state.character;
+    ch.heldFruits.splice(index, 1);
+    if (ch.devilFruit === null) {
+      eatFruit(state, id);
+      pushLog(state, { text: `You eat the ${fruitName(id)}. It tastes horrible. Power floods through you.`, tone: 'story' });
+    } else {
+      kill(ch, `Ate a second Devil Fruit (${fruitName(id)})`);
+      finalizeDeath(state);
+    }
+  });
+}
 
 /** Spend one Ability Score Improvement point on a score (up to 30). */
 export function spendAsi(prev: GameState, stat: StatKey): GameState {

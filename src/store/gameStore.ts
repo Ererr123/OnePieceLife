@@ -8,6 +8,8 @@ import {
   newLife,
   resolveChoice,
   spendAsi,
+  sellFruit,
+  eatHeldFruit,
   SAVE_VERSION,
   type ActionId,
 } from '../engine/life';
@@ -32,6 +34,8 @@ interface Store {
   choose: (index: number) => void;
   act: (id: ActionId) => void;
   improve: (stat: StatKey) => void;
+  sellFruit: (index: number) => void;
+  eatFruit: (index: number) => void;
   finishLife: () => void;
   dismissToasts: () => void;
   loadSave: (json: string) => void;
@@ -86,6 +90,14 @@ export const useGame = create<Store>()(
         choose: (index) => {
           const g = getState().game;
           if (g) commit(resolveChoice(g, getContent(), index));
+        },
+        sellFruit: (index) => {
+          const g = getState().game;
+          if (g) commit(sellFruit(g, index));
+        },
+        eatFruit: (index) => {
+          const g = getState().game;
+          if (g) commit(eatHeldFruit(g, index));
         },
         improve: (stat) => {
           const g = getState().game;

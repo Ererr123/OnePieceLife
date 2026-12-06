@@ -78,6 +78,10 @@ export function migrateGame(game: GameState | null): GameState | null {
       d.version = 6;
     });
   }
+  // v7 added carried (uneaten) fruits.
+  if (g.version < 7) {
+    g = { ...g, version: 7, character: { ...g.character, heldFruits: [] } };
+  }
   if (g.version > SAVE_VERSION) {
     throw new Error(`Save is from a newer version (${g.version}) of the game.`);
   }
@@ -124,6 +128,7 @@ const gameSchema = z.looseObject({
     startingBounty: num,
     reputation: z.object(Object.fromEntries(FACTIONS.map((f) => [f, num])) as Record<(typeof FACTIONS)[number], typeof num>),
     devilFruit: z.string().nullable(),
+    heldFruits: z.array(z.string()),
     flags,
     alive: z.boolean(),
     causeOfDeath: z.string().nullable(),

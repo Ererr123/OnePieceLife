@@ -1,10 +1,11 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ACTIONS } from '../engine/life';
 import { FACTIONS, STAT_KEYS, type GameState } from '../engine/types';
 import { useGame } from '../store/gameStore';
 import { EventModal } from './EventModal';
 import { BIRTHPLACES_BY_ID } from '../content/birthplaces';
 import { getRace } from '../content/races';
+import { fruitName, fruitValue } from '../content/devilFruits';
 import { formatBerries, GENDER_LABELS, RACE_LABELS, REGION_LABELS, STAT_LABELS } from './labels';
 import { displayName } from '../engine/names';
 import {
@@ -116,7 +117,8 @@ export function GameScreen({ game }: { game: GameState }) {
         <dl className="space-y-1 border-t border-ink/15 pt-3 text-sm">
           <Row label="Berries" value={formatBerries(ch.berries)} />
           <Row label="Bounty" value={ch.bounty ? formatBerries(ch.bounty) : 'None'} />
-          <Row label="Devil Fruit" value={ch.devilFruit ?? 'None'} />
+          <Row label="Devil Fruit" value={fruitName(ch.devilFruit)} />
+          {ch.heldFruits.length > 0 && <HeldFruits game={game} />}
           {FACTIONS.map((f) => (
             <Row key={f} label={`Rep: ${f}`} value={String(ch.reputation[f])} />
           ))}
@@ -160,6 +162,59 @@ export function GameScreen({ game }: { game: GameState }) {
       </main>
 
       {game.pendingEvent && <EventModal game={game} />}
+    </div>
+  );
+}
+
+/** Uneaten fruits: sell, or eat (fatal if you already have a fruit, so it asks twice). */
+function HeldFruits({ game }: { game: GameState }) {
+  const sell = useGame((s) => s.sellFruit);
+  const eat = useGame((s) => s.eatFruit);
+  const [confirming, setConfirming] = useState<number | null>(null);
+  const ch = game.character;
+  const locked = !ch.alive || !!game.pendingEvent;
+  const fatal = ch.devilFruit !== null;
+  return (
+    <div className="rounded-md bg-parchment-dark/60 p-2">
+      <div className="text-xs font-semibold tracking-wide text-ink-soft uppercase">Carried fruits</div>
+      <ul className="mt-1 space-y-2">
+        {ch.heldFruits.map((id, i) => (
+          <li key={`${id}-${i}`}>
+            <div className="text-sm font-medium">{fruitName(id)}</div>
+            <div className="mt-1 flex gap-2">
+              <button className="btn px-2 py-0.5 text-xs" disabled={locked}
+                onClick={() => {
+                  setConfirming(null);
+                  sell(i);
+                }}
+              >
+                Sell ({formatBerries(fruitValue(id))})
+              </button>
+              {confirming === i ? (
+                <button
+                  className="btn px-2 py-0.5 text-xs text-blood"
+                  disabled={locked}
+                  onClick={() => {
+                    setConfirming(null);
+                    eat(i);
+                  }}
+                >
+                  Eat it anyway. It will kill you.
+                </button>
+              ) : (
+                <button
+                  className="btn px-2 py-0.5 text-xs"
+                  disabled={locked}
+                  onClick={() => (fatal ? setConfirming(i) : eat(i))}
+                >
+                  Eat
+                </button>
+              )}
+            </div>
+          </li>
+        ))}
+      </ul>
+      {fatal && <p className="mt-1 text-xs text-ink-soft">You already have a fruit. A second one would tear your body apart.</p>}
     </div>
   );
 }

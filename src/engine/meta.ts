@@ -23,7 +23,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   // Bounty achievements count only bounty earned this life (Ohara starts at 79M).
   { id: 'wanted', name: 'Wanted', description: 'Earn your first bounty.', check: (s) => earnedBounty(s) > 0 },
   { id: 'wanted_10m', name: 'Notorious', description: 'Earn 10,000,000 ฿ of bounty.', check: (s) => earnedBounty(s) >= 10_000_000 },
-  { id: 'fruit', name: 'Cursed Bite', description: 'Eat a Devil Fruit.', check: (s) => s.character.devilFruit !== null },
+  { id: 'fruit', name: 'Cursed Bite', description: 'Eat a Devil Fruit.', check: (s) => s.character.devilFruit !== null && !s.character.flags.fruit_from_creation },
   { id: 'met_shanks', name: 'Red-Haired Encounter', description: 'Meet Shanks in Foosha Village.', check: (s) => s.character.flags.met_shanks === true },
   { id: 'set_sail', name: 'Set Sail', description: 'Leave home for the sea.', check: (s) => s.character.flags.set_sail === true },
   // World Nobles are born with 500M, so it doesn't count for them.

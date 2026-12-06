@@ -1,4 +1,5 @@
 import type { Effects } from '../content/schema';
+import { DEVIL_FRUITS_BY_ID, FRUIT_CURSE, fruitName } from '../content/devilFruits';
 import { gainXp, STAT_MAX, STAT_MIN } from './stats';
 import type { Character, Faction, GameState, StatKey } from './types';
 
@@ -28,9 +29,27 @@ export function applyEffects(state: GameState, e: Effects | undefined): void {
   }
   if (e.flags) Object.assign(ch.flags, e.flags);
   if (e.worldFlags) Object.assign(state.worldFlags, e.worldFlags);
-  if (e.devilFruit && ch.devilFruit === null) ch.devilFruit = e.devilFruit;
+  // A second fruit can't be eaten safely, so it's carried instead.
+  if (e.devilFruit) {
+    if (ch.devilFruit === null) eatFruit(state, e.devilFruit);
+    else ch.heldFruits.push(e.devilFruit);
+  }
+  if (e.holdFruit) ch.heldFruits.push(e.holdFruit);
+  if (e.giveAwayFruit) ch.heldFruits.shift();
   if (e.xp) gainXp(state, e.xp);
   if (e.death) kill(ch, e.death);
+}
+
+/** Mutates a draft: eats a fruit (the character must have none), applying its powers and the curse. */
+export function eatFruit(state: GameState, id: string): void {
+  const ch = state.character;
+  if (ch.devilFruit !== null) throw new Error('Already has a devil fruit');
+  ch.devilFruit = id;
+  const fruit = DEVIL_FRUITS_BY_ID.get(id);
+  if (fruit) {
+    applyEffects(state, fruit.effects);
+    applyEffects(state, FRUIT_CURSE);
+  }
 }
 
 export function kill(ch: Character, cause: string): void {
@@ -51,6 +70,8 @@ export function describeEffects(e: Effects | undefined): string {
   if (e.berries) parts.push(`${signed(e.berries)} ฿`);
   if (e.bounty) parts.push(`${signed(e.bounty)} bounty`);
   for (const [k, v] of Object.entries(e.reputation ?? {})) parts.push(`${signed(v)} ${k} rep`);
-  if (e.devilFruit) parts.push(`ate the ${e.devilFruit}`);
+  if (e.devilFruit) parts.push(`got the ${fruitName(e.devilFruit)}`);
+  if (e.holdFruit) parts.push(`got the ${fruitName(e.holdFruit)}`);
+  if (e.giveAwayFruit) parts.push('gave away a fruit');
   return parts.join(', ');
 }

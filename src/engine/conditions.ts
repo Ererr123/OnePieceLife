@@ -1,3 +1,4 @@
+import { DEVIL_FRUITS_BY_ID } from '../content/devilFruits';
 import type { Conditions } from '../content/schema';
 import type { FlagValue, GameState } from './types';
 
@@ -22,6 +23,12 @@ export function checkConditions(state: GameState, c: Conditions | undefined): bo
   if (!inRange(ch.bounty, c.bounty)) return false;
   if (!inRange(ch.berries, c.berries)) return false;
   if (c.hasDevilFruit !== undefined && (ch.devilFruit !== null) !== c.hasDevilFruit) return false;
+  if (c.holdsFruit !== undefined && ch.heldFruits.length > 0 !== c.holdsFruit) return false;
+  if (c.devilFruit && (ch.devilFruit === null || !c.devilFruit.includes(ch.devilFruit))) return false;
+  if (c.fruitType) {
+    const type = ch.devilFruit === null ? undefined : DEVIL_FRUITS_BY_ID.get(ch.devilFruit)?.type;
+    if (!type || !c.fruitType.includes(type)) return false;
+  }
 
   if (c.stats) {
     for (const [key, r] of Object.entries(c.stats)) {
