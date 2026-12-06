@@ -5,6 +5,7 @@ import { DeathScreen } from './DeathScreen';
 import { GameScreen } from './GameScreen';
 import { Menu } from './Menu';
 import { Toasts } from './Toasts';
+import { WorldMap } from './WorldMap';
 
 export function App() {
   const game = useGame((s) => s.game);
@@ -13,13 +14,20 @@ export function App() {
   const [menuOpen, setMenuOpen] = useState(false);
 
   if (!ready) {
-    return <div className="p-8 text-center text-parchment">Loading save…</div>;
+    return (
+      <>
+        <WorldMap />
+        <div className="p-8 text-center font-display text-2xl text-parchment">Charting a course…</div>
+      </>
+    );
   }
 
   return (
     <div className="mx-auto flex min-h-full max-w-5xl flex-col gap-4 p-3 sm:p-6">
+      <WorldMap />
       <header className="flex items-center justify-between">
-        <h1 className="font-display text-2xl font-bold text-straw drop-shadow sm:text-3xl">
+        <h1 className="logo flex items-center gap-2 text-4xl sm:text-5xl">
+          <JollyRoger />
           One Piece Life
         </h1>
         <button className="btn" onClick={() => setMenuOpen(true)}>
@@ -45,5 +53,25 @@ export function App() {
       {menuOpen && <Menu onClose={() => setMenuOpen(false)} />}
       <Toasts />
     </div>
+  );
+}
+
+/** A plain skull and crossbones for the logo. */
+function JollyRoger() {
+  return (
+    <svg viewBox="0 0 64 64" className="h-10 w-10 shrink-0 sm:h-12 sm:w-12" aria-hidden="true">
+      <g stroke="#3b1d0e" strokeWidth="2.5" strokeLinejoin="round">
+        <path d="M10,46 L54,58 M10,58 L54,46" strokeWidth="9" stroke="#3b1d0e" strokeLinecap="round" />
+        <path d="M10,46 L54,58 M10,58 L54,46" strokeWidth="5" stroke="#f3e9d2" strokeLinecap="round" />
+        <path
+          d="M32,6 C18,6 12,15 12,25 C12,32 16,36 20,38 L20,45 L44,45 L44,38 C48,36 52,32 52,25 C52,15 46,6 32,6Z"
+          fill="#f3e9d2"
+        />
+      </g>
+      <ellipse cx="24" cy="26" rx="5" ry="6" fill="#3b1d0e" />
+      <ellipse cx="40" cy="26" rx="5" ry="6" fill="#3b1d0e" />
+      <path d="M32,32 L29,38 L35,38Z" fill="#3b1d0e" />
+      <path d="M25,45 L25,41 M30,45 L30,41 M34,45 L34,41 M39,45 L39,41" stroke="#3b1d0e" strokeWidth="2" />
+    </svg>
   );
 }

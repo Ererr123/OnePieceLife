@@ -19,7 +19,7 @@ export function Toasts() {
         const a = ACHIEVEMENTS.find((x) => x.id === id);
         return (
           <div key={id} className="panel border-2 border-straw px-4 py-3 shadow-xl" onClick={dismiss}>
-            <div className="text-xs font-bold tracking-wide text-straw uppercase">Achievement</div>
+            <div className="text-xs font-bold tracking-wide text-blood uppercase">News Coo · Achievement</div>
             <div className="font-display font-bold">{a?.name ?? id}</div>
           </div>
         );

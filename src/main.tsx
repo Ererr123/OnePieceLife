@@ -1,5 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import '@fontsource/pirata-one';
+import '@fontsource/rye';
 import './index.css';
 import { App } from './ui/App';
 

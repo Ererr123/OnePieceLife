@@ -7,7 +7,7 @@ import { BIRTHPLACES_BY_ID } from '../content/birthplaces';
 import { getRace } from '../content/races';
 import { fruitName, fruitValue } from '../content/devilFruits';
 import { formatBerries, GENDER_LABELS, RACE_LABELS, REGION_LABELS, STAT_LABELS } from './labels';
-import { displayName } from '../engine/names';
+import { WantedPoster } from './WantedPoster';
 import {
   formatModifier,
   levelForXp,
@@ -43,8 +43,8 @@ export function GameScreen({ game }: { game: GameState }) {
     <div className="grid gap-4 md:grid-cols-[18rem_1fr]">
       <aside className="panel space-y-4 p-4">
         <div>
-          <div className="font-display text-xl font-bold">{displayName(ch.name, ch.willOfD)}</div>
-          <div className="text-sm text-ink-soft">
+          <WantedPoster character={ch} />
+          <div className="mt-3 text-sm text-ink-soft">
             Age {ch.age} · Year {game.year}
           </div>
           <div className="text-sm text-ink-soft">

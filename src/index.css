@@ -10,7 +10,9 @@
   --color-straw: #d9a521;
   --color-blood: #9b2c2c;
   --color-moss: #3f6b3a;
-  --font-display: "Georgia", "Times New Roman", serif;
+  --font-display: "Pirata One", "Georgia", serif;
+  --font-poster: "Rye", "Georgia", serif;
+  --paper-noise: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.36 0 0 0 0 0.25 0 0 0 0 0.1 0 0 0 0.22 0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
 }
 
 html,
@@ -21,7 +23,7 @@ body,
 
 body {
   margin: 0;
-  background: radial-gradient(circle at top, var(--color-sea), var(--color-sea-deep));
+  background: var(--color-sea-deep);
   color: var(--color-ink);
   font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
 }
@@ -29,8 +31,13 @@ body {
 /* In the components layer so utility classes (e.g. a selected-state bg)
    can override them. Unlayered CSS would beat every utility in Tailwind v4. */
 @layer components {
+  /* Aged parchment: noise texture plus darkened edges. */
   .panel {
-    @apply rounded-lg border border-ink/20 bg-parchment shadow-lg;
+    @apply rounded-lg border border-[#a8885a] bg-parchment;
+    background-image: var(--paper-noise);
+    box-shadow:
+      inset 0 0 40px rgb(120 84 40 / 0.28),
+      0 12px 30px rgb(0 0 0 / 0.45);
   }
 
   .btn {
@@ -39,8 +46,9 @@ body {
   }
 
   .btn-primary {
-    @apply rounded-md bg-blood px-4 py-2 font-display text-lg font-bold text-parchment shadow transition
-      hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40;
+    @apply rounded-md border-2 border-straw bg-blood px-4 py-2 font-display text-xl tracking-wide text-parchment
+      shadow-md transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40;
+    text-shadow: 0 1px 0 rgb(0 0 0 / 0.4);
   }
 
   /* Selectable option (birthplace cards, gender). */
@@ -55,4 +63,287 @@ body {
     @apply border-blood bg-straw/30 ring-1 ring-blood hover:bg-straw/30 disabled:hover:bg-straw/30
       aria-disabled:hover:bg-straw/30;
   }
+}
+
+/* ── Logo ─────────────────────────────────────────────────────── */
+.logo {
+  font-family: var(--font-display);
+  color: var(--color-straw);
+  -webkit-text-stroke: 1.5px #3b1d0e;
+  paint-order: stroke fill;
+  text-shadow:
+    0 3px 0 #5a2d12,
+    0 8px 16px rgb(0 0 0 / 0.55);
+  letter-spacing: 0.02em;
+}
+
+/* ── World map background ─────────────────────────────────────── */
+.world-map {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  background: var(--color-sea-deep);
+}
+.world-map-svg {
+  position: absolute;
+  top: -8%;
+  left: -8%;
+  width: 116%;
+  height: 116%;
+  animation: map-pan 90s ease-in-out infinite alternate;
+}
+.world-map-shade {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at center, rgb(5 15 25 / 0.1) 30%, rgb(5 15 25 / 0.6) 100%);
+}
+@keyframes map-pan {
+  from {
+    transform: translate(-3.5%, -2%) scale(1);
+  }
+  to {
+    transform: translate(3.5%, 2%) scale(1.04);
+  }
+}
+.map-grid line {
+  stroke: #e9dcb8;
+  stroke-opacity: 0.06;
+}
+.map-rhumb {
+  fill: none;
+  stroke: #e9dcb8;
+  stroke-opacity: 0.07;
+}
+.map-grand-line {
+  fill: #6fb3d2;
+  fill-opacity: 0.16;
+}
+.map-edge {
+  stroke: #e9dcb8;
+  stroke-opacity: 0.3;
+  stroke-dasharray: 2 6;
+}
+.map-route {
+  stroke: #f3e9d2;
+  stroke-opacity: 0.35;
+  stroke-width: 2;
+  stroke-dasharray: 14 10;
+}
+.map-island {
+  fill: #d8c595;
+  fill-opacity: 0.5;
+  stroke: #e9dcb8;
+  stroke-opacity: 0.35;
+  stroke-width: 1.2;
+}
+.map-red-line {
+  fill: #9b3a2a;
+  stroke: #5a1d14;
+  stroke-width: 2;
+}
+.map-label {
+  font-family: var(--font-display);
+  fill: #f3e9d2;
+  fill-opacity: 0.4;
+  letter-spacing: 4px;
+}
+.map-label-red {
+  fill: #f6d3c4;
+  fill-opacity: 0.6;
+}
+.map-ink {
+  fill: none;
+  stroke: #e9dcb8;
+  stroke-opacity: 0.4;
+}
+.map-rose-major {
+  fill: #e9dcb8;
+  fill-opacity: 0.35;
+}
+.map-rose-minor {
+  fill: #e9dcb8;
+  fill-opacity: 0.2;
+}
+.map-rose-north {
+  fill: var(--color-straw);
+  fill-opacity: 0.65;
+}
+.map-ship {
+  animation: ship-sail 160s linear infinite;
+}
+.map-ship-bob {
+  transform-box: fill-box;
+  transform-origin: 50% 85%;
+  animation: ship-bob 4.5s ease-in-out infinite alternate;
+}
+@keyframes ship-bob {
+  from {
+    transform: rotate(-2.5deg) translateY(0);
+  }
+  to {
+    transform: rotate(2deg) translateY(-2px);
+  }
+}
+.map-ship-hull {
+  fill: #5b3a22;
+  stroke: #2e1c10;
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+}
+.map-ship-wale {
+  stroke: #c9a25a;
+  stroke-width: 1.4;
+}
+.map-ship-port {
+  fill: #1e120a;
+}
+.map-ship-waterline {
+  fill: none;
+  stroke: #f3e9d2;
+  stroke-opacity: 0.5;
+  stroke-width: 1.2;
+}
+.map-ship-spar {
+  fill: none;
+  stroke: #3b2616;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.map-ship-rigging {
+  fill: none;
+  stroke: #e9dcb8;
+  stroke-opacity: 0.45;
+  stroke-width: 0.6;
+}
+.map-ship-sail {
+  fill: #f3e9d2;
+  stroke: #8a6a3c;
+  stroke-width: 0.8;
+  stroke-linejoin: round;
+}
+.map-ship-mark {
+  fill: none;
+  stroke: #3b2616;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+.map-ship-flag {
+  fill: #1b1b1b;
+}
+.map-ship-flag-skull {
+  fill: #f3e9d2;
+}
+.map-ship-wake {
+  fill: none;
+  stroke: #f3e9d2;
+  stroke-opacity: 0.4;
+  stroke-width: 1.2;
+  stroke-linecap: round;
+}
+@keyframes ship-sail {
+  from {
+    transform: translateX(1660px);
+  }
+  to {
+    transform: translateX(-60px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .world-map-svg,
+  .map-ship,
+  .map-ship-bob {
+    animation: none;
+  }
+  .map-ship {
+    transform: translateX(1150px);
+  }
+}
+
+/* ── Wanted poster ────────────────────────────────────────────── */
+.wanted-poster {
+  margin: 0;
+  padding: 0.7rem 0.9rem 0.6rem;
+  text-align: center;
+  color: #3b2a1a;
+  background-color: #e8d6a8;
+  background-image: var(--paper-noise);
+  border: 1px solid #8a6a3c;
+  box-shadow:
+    inset 0 0 28px rgb(120 80 30 / 0.4),
+    0 6px 14px rgb(0 0 0 / 0.35);
+  transform: rotate(-1deg);
+}
+.wanted-title {
+  font-family: var(--font-poster);
+  font-size: 2.3rem;
+  line-height: 1;
+  letter-spacing: 0.04em;
+}
+.wanted-photo {
+  position: relative;
+  margin: 0.4rem 0;
+  aspect-ratio: 5 / 4;
+  overflow: hidden;
+  border: 3px solid #3b2a1a;
+  background: linear-gradient(#d3bb8f, #a88c5e);
+}
+.wanted-silhouette {
+  width: 100%;
+  height: 100%;
+  fill: #3b2a1a;
+  opacity: 0.7;
+}
+.wanted-stamp {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  padding: 0.1rem 0.5rem;
+  border: 3px solid var(--color-blood);
+  border-radius: 4px;
+  color: var(--color-blood);
+  background: rgb(232 214 168 / 0.65);
+  font-family: var(--font-poster);
+  font-size: 0.9rem;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transform: translate(-50%, -50%) rotate(-14deg);
+}
+.wanted-doa {
+  font-family: var(--font-poster);
+  font-size: 0.9rem;
+  letter-spacing: 0.12em;
+}
+.wanted-name {
+  margin-top: 0.15rem;
+  font-family: var(--font-poster);
+  font-size: 1.3rem;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+.wanted-bounty {
+  margin-top: 0.2rem;
+  font-family: var(--font-poster);
+  font-size: 1.3rem;
+}
+.wanted-footer {
+  margin-top: 0.3rem;
+  font-family: var(--font-poster);
+  font-size: 0.8rem;
+  letter-spacing: 0.45em;
+  opacity: 0.8;
+}
+.wanted-poster-lg {
+  max-width: 17rem;
+  margin: 0 auto;
+}
+.wanted-poster-lg .wanted-title {
+  font-size: 3.1rem;
+}
+.wanted-poster-lg .wanted-name,
+.wanted-poster-lg .wanted-bounty {
+  font-size: 1.6rem;
+}
+.wanted-poster-lg .wanted-stamp {
+  font-size: 1.3rem;
 }
