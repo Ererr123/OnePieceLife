@@ -20,6 +20,7 @@ import {
   gainXp,
   modifier,
   rollChance,
+  STARTING_MAX,
   traitRoll,
   ADULT_PROGRESS,
   CHILD_PROGRESS,
@@ -178,6 +179,8 @@ export function newLife(input: NewLifeInput, meta: MetaState): GameState {
   // Marked so the "eat a Devil Fruit" achievement still has to be earned in play.
   if (fruit) applyEffects(state, { devilFruit: fruit.id, flags: { fruit_from_creation: true } });
   const ch = state.character;
+  // Bonuses stack, but no score starts above STARTING_MAX (training and events go further).
+  for (const k of STAT_KEYS) ch.stats[k] = Math.min(ch.stats[k], STARTING_MAX);
   ch.startingBounty = ch.bounty;
   ch.lifespan = rng.int(65, 85) + Math.max(0, modifier(ch.stats.endurance)) * 2;
   state.rngState = rng.state;

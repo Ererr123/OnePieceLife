@@ -19,6 +19,8 @@ export const HUMAN_CAP = 20;
 export const BASE_STAT = 8;
 /** Highest score creation points can buy (before race/birthplace bonuses). */
 export const CREATION_MAX = 15;
+/** Highest any score can start at once every bonus is added (as in 5e). */
+export const STARTING_MAX = 17;
 
 /** 5e point-buy: costs rise past 13 so dumping everything into one score is expensive. */
 const POINT_BUY: Record<number, number> = { 8: 0, 9: 1, 10: 2, 11: 3, 12: 4, 13: 5, 14: 7, 15: 9 };

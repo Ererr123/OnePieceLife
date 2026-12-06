@@ -14,7 +14,7 @@ import {
 } from '../engine/life';
 import { DEFAULT_PAST_LIFE, getPastLife, PAST_LIVES } from '../content/pastLives';
 import { displayName } from '../engine/names';
-import { allocationCost, CREATION_MAX, formatModifier, nextPointCost } from '../engine/stats';
+import { allocationCost, CREATION_MAX, formatModifier, nextPointCost, STARTING_MAX } from '../engine/stats';
 import { randomSeed } from '../engine/rng';
 import { GENDERS, STAT_KEYS, type Gender, type Race, type StatKey } from '../engine/types';
 import { useGame } from '../store/gameStore';
@@ -448,13 +448,17 @@ export function CreationScreen() {
       <section>
         <span className="text-sm font-semibold">Ability Scores</span>
         <p className="mt-1 text-xs text-ink-soft">
-          Scores start at 8 and can be bought up to {CREATION_MAX}; 14 and 15 cost 2 points each. 10 is an ordinary
+          Scores start at 8 and can be bought up to {CREATION_MAX}; 14 and 15 cost 2 points each. With bonuses, no
+          score starts above {STARTING_MAX}. 10 is an ordinary
           adult, 20 the human peak. Training raises them as you grow up.
         </p>
         <div className="mt-2 grid gap-2 sm:grid-cols-2">
           {STAT_KEYS.map((k) => {
             const bonus = statBonus(k);
-            const value = Math.max(1, BASE_STAT + alloc[k] + bonus);
+            const raw = Math.max(1, BASE_STAT + alloc[k] + bonus);
+            const value = Math.min(raw, STARTING_MAX);
+            const capped = raw > STARTING_MAX;
+            const atCap = raw >= STARTING_MAX;
             const cost = nextPointCost(alloc[k]);
             return (
               <div key={k} className="flex items-center justify-between rounded-md bg-parchment-dark/60 px-3 py-2">
@@ -464,6 +468,11 @@ export function CreationScreen() {
                     <span className={`ml-1 text-xs ${bonus > 0 ? 'text-moss' : 'text-blood'}`}>
                       ({bonus > 0 ? '+' : ''}
                       {bonus})
+                    </span>
+                  )}
+                  {capped && (
+                    <span className="ml-1 text-xs text-blood" title={`Scores start at most at ${STARTING_MAX}`}>
+                      capped at {STARTING_MAX}, {raw - STARTING_MAX} wasted
                     </span>
                   )}
                 </span>
@@ -477,8 +486,14 @@ export function CreationScreen() {
                   <button
                     className="btn px-2 py-0.5"
                     onClick={() => bump(k, 1)}
-                    disabled={cost === null || cost > left}
-                    title={cost === null ? `Max ${CREATION_MAX} at creation` : `Costs ${cost} point${cost > 1 ? 's' : ''}`}
+                    disabled={cost === null || cost > left || atCap}
+                    title={
+                      atCap
+                        ? `Scores start at most at ${STARTING_MAX}`
+                        : cost === null
+                          ? `Max ${CREATION_MAX} bought at creation`
+                          : `Costs ${cost} point${cost > 1 ? 's' : ''}`
+                    }
                   >
                     +
                   </button>

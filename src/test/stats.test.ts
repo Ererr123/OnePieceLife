@@ -18,6 +18,7 @@ import {
   pointBuyCost,
   rollChance,
   STAT_MAX,
+  STARTING_MAX,
   LIMIT_BREAK_COST,
   naturalLimit,
   trainingThreshold,
@@ -60,6 +61,19 @@ describe('ability scores', () => {
   it('two 15s and a 10 fit the base pool at a 0-cost birthplace', () => {
     expect(() => freshLife({ allocation: alloc({ strength: 7, agility: 7, endurance: 2 }) })).not.toThrow();
     expect(() => freshLife({ allocation: alloc({ strength: 7, agility: 7, endurance: 3 }) })).toThrow(/Too many/);
+  });
+
+  it('no score starts above 17, however the bonuses stack', () => {
+    const rich = { ...INITIAL_META, totalPrestigeEarned: 1000 };
+    // Buccaneer (+3) + Titanoboa (+2) + Soldier (+1) + Wano (+2) on a bought 15 would be 23.
+    const s = newLife(
+      lifeInput({ birthplace: 'wano', race: 'buccaneer', devilFruit: 'titanoboa', pastLife: 'soldier', allocation: alloc({ strength: 7 }) }),
+      rich,
+    ).character;
+    expect(s.stats.strength).toBe(STARTING_MAX);
+    // Training and events still go past it.
+    const later = produce(freshLife(), (d) => applyEffects(d, { stats: { strength: 15 } }));
+    expect(later.character.stats.strength).toBeGreaterThan(STARTING_MAX);
   });
 
   it('effects clamp to 1–30', () => {
@@ -284,5 +298,36 @@ describe('save migration v5 → v6', () => {
     expect(g.character.training).toEqual(alloc());
     expect(levelForXp(g.character.xp)).toBe(5);
     expect(g.character.asiPoints).toBe(2);
+  });
+});
+
+describe('starting cap across every combination', () => {
+  it('no first-life or max-prestige build starts any score above 17', async () => {
+    const { BIRTHPLACES } = await import('../content/birthplaces');
+    const { compatibleRaces } = await import('../content/compatibility');
+    const { DEVIL_FRUITS } = await import('../content/devilFruits');
+    const { PAST_LIVES } = await import('../content/pastLives');
+    const { getRace } = await import('../content/races');
+    const { willOfDConflict } = await import('../content/willOfD');
+    const { pointsForStats } = await import('../engine/life');
+    const meta = { ...INITIAL_META, totalPrestigeEarned: 1000 };
+    let checked = 0;
+    for (const b of BIRTHPLACES)
+      for (const race of compatibleRaces(b.id))
+        for (const raceVariant of getRace(race).variants?.map((v) => v.id) ?? [undefined])
+          for (const willOfD of [false, true]) {
+            if (willOfD && willOfDConflict(race)) continue;
+            for (const devilFruit of [null, ...DEVIL_FRUITS.map((f) => f.id)])
+              for (const p of PAST_LIVES) {
+                const picks = { birthplace: b.id, race, willOfD, devilFruit, pastLife: p.id };
+                if (pointsForStats(meta, picks) < 9) continue;
+                for (const k of STAT_KEYS) {
+                  const s = newLife(lifeInput({ ...picks, raceVariant, allocation: alloc({ [k]: 7 }) }), meta);
+                  expect(s.character.stats[k]).toBeLessThanOrEqual(STARTING_MAX);
+                  checked++;
+                }
+              }
+          }
+    expect(checked).toBeGreaterThan(1000);
   });
 });
