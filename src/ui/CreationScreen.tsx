@@ -2,7 +2,9 @@ import { useState } from 'react';
 import { BIRTHPLACES, getBirthplace } from '../content/birthplaces';
 import { getRace, getVariant, RACES_DATA } from '../content/races';
 import { fallbackRace, raceConflict, resolveRace } from '../content/compatibility';
+import { WILL_OF_D, willOfDConflict } from '../content/willOfD';
 import { BASE_STAT, creationPoints, emptyStats, pointsForStats, raceCost } from '../engine/life';
+import { displayName } from '../engine/names';
 import { randomSeed } from '../engine/rng';
 import { GENDERS, STAT_KEYS, type Gender, type Race, type StatKey } from '../engine/types';
 import { useGame } from '../store/gameStore';
@@ -19,25 +21,43 @@ export function CreationScreen() {
   /** Variant pick per race, so switching races and back keeps it. */
   const [variants, setVariants] = useState<Partial<Record<Race, string>>>({});
   const [alloc, setAlloc] = useState(emptyStats());
+  /** Always valid for the current race: cleared when a pick makes it impossible. */
+  const [willOfD, setWillOfD] = useState(false);
 
   const birthplace = getBirthplace(birthplaceId);
   const raceId = resolveRace(birthplaceId, chosenRace);
   const race = getRace(raceId);
   const variant = getVariant(raceId, variants[raceId]);
   const total = creationPoints(meta);
-  const budget = pointsForStats(meta, birthplaceId, chosenRace);
+  const budget = pointsForStats(meta, birthplaceId, chosenRace, willOfD);
   const spent = STAT_KEYS.reduce((s, k) => s + alloc[k], 0);
   const left = budget - spent;
   const effectiveGender = birthplace.forcedGender ?? gender;
 
   const statBonus = (k: StatKey) =>
-    (race.effects.stats?.[k] ?? 0) + (variant?.effects.stats?.[k] ?? 0) + (birthplace.effects.stats?.[k] ?? 0);
+    (race.effects.stats?.[k] ?? 0) + (variant?.effects.stats?.[k] ?? 0) + (birthplace.effects.stats?.[k] ?? 0) +
+    (willOfD ? (WILL_OF_D.effects.stats?.[k] ?? 0) : 0);
 
   /** Apply a birthplace/race change, refunding stats if the new budget can't cover them. */
   const choose = (nextBirthplace: string, nextRace: Race) => {
+    const keepD = keepsWillOfD(nextBirthplace, nextRace);
     setBirthplaceId(nextBirthplace);
     setChosenRace(nextRace);
-    if (spent > pointsForStats(meta, nextBirthplace, nextRace)) setAlloc(emptyStats());
+    setWillOfD(keepD);
+    if (spent > pointsForStats(meta, nextBirthplace, nextRace, keepD)) setAlloc(emptyStats());
+  };
+
+  /** Whether the Will of D. survives a move to this birthplace + race. */
+  const keepsWillOfD = (nextBirthplace: string, nextRace: Race) =>
+    willOfD && !willOfDConflict(resolveRace(nextBirthplace, nextRace));
+
+  const dConflict = willOfDConflict(raceId);
+  const dAffordable = pointsForStats(meta, birthplaceId, chosenRace, true) >= 0;
+  const toggleWillOfD = () => {
+    if (willOfD) return setWillOfD(false);
+    if (dConflict || !dAffordable) return;
+    setWillOfD(true);
+    if (spent > pointsForStats(meta, birthplaceId, chosenRace, true)) setAlloc(emptyStats());
   };
 
   /**
@@ -74,6 +94,7 @@ export function CreationScreen() {
           {' '}
           · {total} total · birthplace {signedCost(birthplace.cost)} · race{' '}
           {birthplace.nativeRaces ? 'included' : signedCost(paidRace)}
+          {willOfD && ` · Will of D. ${signedCost(WILL_OF_D.cost)}`}
         </span>
       </div>
 
@@ -87,6 +108,11 @@ export function CreationScreen() {
             placeholder="Your new name"
             onChange={(e) => setName(e.target.value)}
           />
+          {willOfD && name.trim() && (
+            <span className="mt-1 block text-xs text-ink-soft">
+              Known to the world as <strong className="text-ink">{displayName(name, true)}</strong>
+            </span>
+          )}
         </label>
         <div>
           <span className="text-sm font-semibold">Gender</span>
@@ -123,7 +149,7 @@ export function CreationScreen() {
               key={b.id}
               aria-pressed={birthplaceId === b.id}
               onClick={() => choose(b.id, raceAfterMoving(b.id))}
-              disabled={pointsForStats(meta, b.id, raceAfterMoving(b.id)) < 0}
+              disabled={pointsForStats(meta, b.id, raceAfterMoving(b.id), keepsWillOfD(b.id, raceAfterMoving(b.id))) < 0}
               className={`option flex flex-col justify-start p-3 text-left ${
                 birthplaceId === b.id ? 'option-selected' : ''
               }`}
@@ -155,7 +181,7 @@ export function CreationScreen() {
           {RACES_DATA.filter((r) => r.selectable || birthplace.nativeRaces?.includes(r.id)).map((r) => {
             const native = !!birthplace.nativeRaces?.includes(r.id);
             const conflict = raceConflict(birthplaceId, r.id);
-            const affordable = pointsForStats(meta, birthplaceId, r.id) >= 0;
+            const affordable = pointsForStats(meta, birthplaceId, r.id, keepsWillOfD(birthplaceId, r.id)) >= 0;
             const selected = raceId === r.id;
             const onlyChoice = native && birthplace.nativeRaces!.length === 1;
             return (
@@ -244,6 +270,38 @@ export function CreationScreen() {
       </section>
 
       <section>
+        <span className="text-sm font-semibold">Bloodline</span>
+        <button
+          aria-pressed={willOfD}
+          aria-disabled={!willOfD && (!!dConflict || !dAffordable)}
+          onClick={toggleWillOfD}
+          className={`option mt-2 flex w-full flex-col justify-start p-3 text-left ${willOfD ? 'option-selected' : ''}`}
+        >
+          <div className="flex items-baseline justify-between gap-2">
+            <span className="font-semibold">Will of D.</span>
+            <CostBadge cost={WILL_OF_D.cost} />
+          </div>
+          {dConflict && <p className="mt-1 text-xs font-semibold text-blood">🚫 {dConflict}</p>}
+          {!dConflict && !willOfD && !dAffordable && (
+            <p className="mt-1 text-xs font-semibold text-blood">Not enough points.</p>
+          )}
+          <p className="mt-1 text-xs text-ink-soft">{WILL_OF_D.blurb}</p>
+          <ul className="mt-2 space-y-0.5 text-xs">
+            {WILL_OF_D.advantages.map((p) => (
+              <li key={p} className="text-moss">
+                + {p}
+              </li>
+            ))}
+            {WILL_OF_D.drawbacks.map((p) => (
+              <li key={p} className="text-blood">
+                − {p}
+              </li>
+            ))}
+          </ul>
+        </button>
+      </section>
+
+      <section>
         <span className="text-sm font-semibold">Talents</span>
         <div className="mt-2 grid gap-2 sm:grid-cols-2">
           {STAT_KEYS.map((k) => {
@@ -285,6 +343,7 @@ export function CreationScreen() {
             birthplace: birthplaceId,
             race: chosenRace,
             raceVariant: variant?.id,
+            willOfD,
             allocation: alloc,
             seed: randomSeed(),
           })

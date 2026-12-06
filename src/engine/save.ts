@@ -54,6 +54,10 @@ export function migrateGame(game: GameState | null): GameState | null {
       d.version = 4;
     });
   }
+  // v5 added the Will of D.; no older life could have bought it.
+  if (g.version < 5) {
+    g = { ...g, version: 5, character: { ...g.character, willOfD: false } };
+  }
   if (g.version > SAVE_VERSION) {
     throw new Error(`Save is from a newer version (${g.version}) of the game.`);
   }
@@ -85,6 +89,7 @@ const gameSchema = z.looseObject({
     raceVariant: z.string().nullable(),
     birthplace: z.string().refine((id) => BIRTHPLACES_BY_ID.has(id), 'unknown birthplace'),
     region: z.enum(REGIONS),
+    willOfD: z.boolean(),
     stats: z.object(Object.fromEntries(STAT_KEYS.map((k) => [k, num])) as Record<(typeof STAT_KEYS)[number], typeof num>),
     health: num,
     berries: num,

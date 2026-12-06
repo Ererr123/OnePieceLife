@@ -6,6 +6,7 @@ import { EventModal } from './EventModal';
 import { BIRTHPLACES_BY_ID } from '../content/birthplaces';
 import { getRace } from '../content/races';
 import { formatBerries, GENDER_LABELS, RACE_LABELS, REGION_LABELS, STAT_LABELS } from './labels';
+import { displayName } from '../engine/names';
 
 const TONE_CLASS = {
   normal: 'border-ink/20',
@@ -31,7 +32,7 @@ export function GameScreen({ game }: { game: GameState }) {
     <div className="grid gap-4 md:grid-cols-[18rem_1fr]">
       <aside className="panel space-y-4 p-4">
         <div>
-          <div className="font-display text-xl font-bold">{ch.name}</div>
+          <div className="font-display text-xl font-bold">{displayName(ch.name, ch.willOfD)}</div>
           <div className="text-sm text-ink-soft">
             Age {ch.age} · Year {game.year}
           </div>

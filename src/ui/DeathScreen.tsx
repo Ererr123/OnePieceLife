@@ -1,6 +1,7 @@
 import type { GameState } from '../engine/types';
 import { useGame } from '../store/gameStore';
 import { formatBerries } from './labels';
+import { displayName } from '../engine/names';
 
 export function DeathScreen({ game }: { game: GameState }) {
   const finishLife = useGame((s) => s.finishLife);
@@ -11,7 +12,7 @@ export function DeathScreen({ game }: { game: GameState }) {
 
   return (
     <div className="panel space-y-4 p-6 text-center sm:p-10">
-      <h2 className="font-display text-3xl font-bold text-blood">Here Lies {ch.name}</h2>
+      <h2 className="font-display text-3xl font-bold text-blood">Here Lies {displayName(ch.name, ch.willOfD)}</h2>
       <p className="text-ink-soft">
         {game.year - ch.age}–{game.year} · Died at {ch.age} · {ch.causeOfDeath}
       </p>

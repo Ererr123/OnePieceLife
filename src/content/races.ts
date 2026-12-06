@@ -16,8 +16,9 @@ export interface RaceDef {
   id: Race;
   name: string;
   /**
-   * Creation points. Omitted for races tied to a homeland: their cost is
-   * part of the birthplace (you can only get them by being born there).
+   * Creation points. Omitted for races whose homeland only allows its native
+   * races (Elbaf, Zou…): their cost is part of the birthplace. A birthplace
+   * with nativeRaces always waives race cost.
    */
   cost?: number;
   /** false = only obtainable when a birthplace forces it. */
@@ -81,6 +82,9 @@ export const RACES_DATA: RaceDef[] = [
   {
     id: 'dwarf',
     name: 'Dwarf (Tontatta)',
+    // Has its own cost despite the homeland: Dressrosa also allows humans and
+    // grants +3 points as a hard start, so a free Dwarf would be a bargain.
+    cost: 2,
     selectable: true,
     homelands: ['dressrosa'],
     blurb:

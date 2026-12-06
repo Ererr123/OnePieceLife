@@ -59,6 +59,8 @@ export interface Character {
   raceVariant: string | null;
   birthplace: string;
   region: Region;
+  /** Carries the Will of D. (shown as a "D." in the name via displayName). */
+  willOfD: boolean;
   stats: Stats;
   health: number; // 0–100
   berries: number;
@@ -115,6 +117,8 @@ export interface NewLifeInput {
   race: Race;
   /** Variant id for races with variants; defaults to the first one. */
   raceVariant?: string;
+  /** Buy the Will of D. (costs WILL_OF_D.cost points). */
+  willOfD?: boolean;
   /** Points allocated on top of base stats. */
   allocation: Stats;
   seed: number;

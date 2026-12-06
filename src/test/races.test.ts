@@ -49,11 +49,18 @@ describe('race data', () => {
     expect(priced.filter((r) => r.cost === maxCost)).toHaveLength(1);
   });
 
-  it('races tied to a homeland have no point cost of their own; all others do', () => {
+  it('races whose homeland only allows native races have no cost of their own; all others do', () => {
     for (const r of RACES_DATA) {
-      if (r.homelands) expect(r.cost, r.id).toBeUndefined();
+      const priceIncluded = r.homelands?.every((h) => getBirthplace(h).nativeRaces?.includes(r.id));
+      if (priceIncluded) expect(r.cost, r.id).toBeUndefined();
       else expect(r.cost, r.id).toBeTypeOf('number');
     }
+  });
+
+  it('Dwarves cost 2 at Dressrosa, on top of its +3 hard-start grant', () => {
+    expect(getRace('dwarf').cost).toBe(2);
+    expect(pointsForStats(INITIAL_META, 'dressrosa', 'dwarf')).toBe(15 + 3 - 2);
+    expect(pointsForStats(INITIAL_META, 'dressrosa', 'human')).toBe(15 + 3);
   });
 
   it('the Long tribes are gone and Oni can be born anywhere', () => {
@@ -85,8 +92,8 @@ describe('race costs', () => {
     },
   );
 
-  it('a homeland race at its homeland costs only the birthplace', () => {
-    for (const r of RACES_DATA.filter((r) => r.homelands)) {
+  it('a cost-free homeland race at its homeland costs only the birthplace', () => {
+    for (const r of RACES_DATA.filter((r) => r.homelands && r.cost === undefined)) {
       for (const home of r.homelands!) {
         expect(pointsForStats(INITIAL_META, home, r.id), `${r.id}@${home}`).toBe(15 - getBirthplace(home).cost);
       }

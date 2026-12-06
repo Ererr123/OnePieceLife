@@ -18,6 +18,7 @@ export function checkConditions(state: GameState, c: Conditions | undefined): bo
   if (c.birthplace && !c.birthplace.includes(ch.birthplace)) return false;
   if (c.race && !c.race.includes(ch.race)) return false;
   if (c.gender && c.gender !== ch.gender) return false;
+  if (c.willOfD !== undefined && c.willOfD !== ch.willOfD) return false;
   if (!inRange(ch.bounty, c.bounty)) return false;
   if (!inRange(ch.berries, c.berries)) return false;
   if (c.hasDevilFruit !== undefined && (ch.devilFruit !== null) !== c.hasDevilFruit) return false;

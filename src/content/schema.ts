@@ -14,6 +14,8 @@ export const conditionsSchema = z
     birthplace: z.array(z.string()).optional(),
     race: z.array(z.enum(RACES)).optional(),
     gender: z.enum(GENDERS).optional(),
+    /** true = only D. carriers, false = only non-carriers. */
+    willOfD: z.boolean().optional(),
     stats: z.partialRecord(statKey, range).optional(),
     bounty: range.optional(),
     berries: range.optional(),

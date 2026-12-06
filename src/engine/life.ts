@@ -4,8 +4,10 @@ import { getBirthplace } from '../content/birthplaces';
 import { getRace, getVariant } from '../content/races';
 import { raceConflict, resolveRace } from '../content/compatibility';
 import type { Choice, GameEvent, Outcome } from '../content/schema';
+import { WILL_OF_D, willOfDConflict } from '../content/willOfD';
 import { checkConditions } from './conditions';
 import { applyEffects, describeEffects, kill, STAT_MAX } from './effects';
+import { displayName } from './names';
 import { Rng } from './rng';
 import { DEFAULT_BIRTH_YEAR, DEFAULT_START_AGE } from './timeline';
 import {
@@ -19,7 +21,7 @@ import {
   type Stats,
 } from './types';
 
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
 export const ACTIONS_PER_YEAR = 3;
 /** Every route starts at START_AGE; a birthplace may override the birth year (see Ohara). */
 export const BIRTH_YEAR = DEFAULT_BIRTH_YEAR;
@@ -49,9 +51,22 @@ export function raceCost(birthplaceId: string, chosen: Race): number {
   return getBirthplace(birthplaceId).nativeRaces ? 0 : (getRace(chosen).cost ?? 0);
 }
 
-/** Points left for stats after birthplace and race (negative birthplace cost grants points). */
-export function pointsForStats(meta: MetaState, birthplaceId: string, race: Race = 'human'): number {
-  return creationPoints(meta) - getBirthplace(birthplaceId).cost - raceCost(birthplaceId, race);
+/**
+ * Points left for stats after birthplace, race and the Will of D.
+ * (A negative birthplace cost grants points.)
+ */
+export function pointsForStats(
+  meta: MetaState,
+  birthplaceId: string,
+  race: Race = 'human',
+  willOfD = false,
+): number {
+  return (
+    creationPoints(meta) -
+    getBirthplace(birthplaceId).cost -
+    raceCost(birthplaceId, race) -
+    (willOfD ? WILL_OF_D.cost : 0)
+  );
 }
 
 export function newLife(input: NewLifeInput, meta: MetaState): GameState {
@@ -62,10 +77,15 @@ export function newLife(input: NewLifeInput, meta: MetaState): GameState {
   if (conflict) throw new Error(conflict);
   // A variant picked for another race (e.g. "shark" after switching to Merfolk) is ignored.
   const variant = getVariant(raceId, race.variants?.some((v) => v.id === input.raceVariant) ? input.raceVariant : null);
+  const willOfD = input.willOfD ?? false;
+  const dConflict = willOfD ? willOfDConflict(raceId) : null;
+  if (dConflict) throw new Error(dConflict);
   if (STAT_KEYS.some((k) => input.allocation[k] < 0)) throw new Error('Negative allocation');
   const spent = STAT_KEYS.reduce((s, k) => s + input.allocation[k], 0);
-  const budget = pointsForStats(meta, birthplace.id, input.race);
-  if (budget < 0) throw new Error(`Not enough points for ${birthplace.name} + ${race.name}`);
+  const budget = pointsForStats(meta, birthplace.id, input.race, willOfD);
+  if (budget < 0) {
+    throw new Error(`Not enough points for ${birthplace.name} + ${race.name}${willOfD ? ' + Will of D.' : ''}`);
+  }
   if (spent > budget) throw new Error('Too many creation points spent');
 
   const rng = new Rng(input.seed >>> 0);
@@ -88,6 +108,7 @@ export function newLife(input: NewLifeInput, meta: MetaState): GameState {
       raceVariant: variant?.id ?? null,
       birthplace: birthplace.id,
       region: birthplace.region,
+      willOfD,
       stats,
       health: 100,
       berries: 0,
@@ -109,14 +130,16 @@ export function newLife(input: NewLifeInput, meta: MetaState): GameState {
   applyEffects(state, race.effects);
   applyEffects(state, variant?.effects);
   applyEffects(state, birthplace.effects);
+  if (willOfD) applyEffects(state, WILL_OF_D.effects);
   const ch = state.character;
   ch.startingBounty = ch.bounty;
   ch.lifespan = rng.int(65, 85) + Math.floor(ch.stats.endurance / 5);
   state.rngState = rng.state;
+  const shownName = displayName(ch.name, ch.willOfD);
   pushLog(state, {
     text:
-      birthplace.intro?.(ch.name) ??
-      `Year ${year}, ${birthplace.name}. At ${startAge} years old, ${ch.name} wakes from a fever with memories of another life, and of a story about a boy in a straw hat. The Great Pirate Era has begun. You know how it unfolds... for now.`,
+      birthplace.intro?.(shownName) ??
+      `Year ${year}, ${birthplace.name}. At ${startAge} years old, ${shownName} wakes from a fever with memories of another life, and of a story about a boy in a straw hat. The Great Pirate Era has begun. You know how it unfolds... for now.`,
     tone: 'story',
   });
   return state;
