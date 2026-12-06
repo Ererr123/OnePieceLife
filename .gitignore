@@ -5,3 +5,6 @@ dist/
 *.local
 .vite/
 coverage/
+
+# Private dev notes
+NOTES.md
