@@ -38,10 +38,12 @@ Then open the URL Vite prints (usually http://localhost:5173).
 | Command | What it does |
 |---|---|
 | `npm run dev` | Start the development server with hot reload |
+| `npm run workshop` | Start the dev server and open the Event Workshop |
 | `npm test` | Run the test suite once (Vitest) |
 | `npm run test:watch` | Run tests in watch mode |
 | `npm run typecheck` | Type-check without building |
-| `npm run build` | Type-check and bundle to `dist/` |
+| `npm run build` | Type-check, validate all events and bundle to `dist/` |
+| `npm run check:content` | Validate the event files only |
 | `npm run preview` | Serve the production build locally |
 
 ---
@@ -61,11 +63,16 @@ src/
 │   └── rng.ts          Seeded random numbers (stored in the save)
 ├── content/     Game data
 │   ├── birthplaces.ts, races.ts, devilFruits.ts, pastLives.ts, willOfD.ts
-│   ├── schema.ts       Zod schemas for event files
-│   └── events/*.yaml   Events, loaded and validated automatically
+│   ├── schema.ts       Zod schemas for events
+│   ├── markdown.ts     Markdown event format → event objects
+│   ├── loader.ts       Loads and validates every event file
+│   └── events/         Events (.md, or .yaml), loaded automatically
 ├── store/       Zustand store, persisted to IndexedDB
 ├── ui/          React screens and components
+├── workshop/    Event Workshop (dev server only)
 └── test/        Vitest suites and fixtures
+docs/
+└── WRITING_EVENTS.md   How to write events
 ```
 
 The engine is deliberately free of UI code, so it can be tested in isolation and reused when the game is ported to desktop.
@@ -74,39 +81,42 @@ The engine is deliberately free of UI code, so it can be tested in isolation and
 
 ## Writing events
 
-Events live in YAML files under `src/content/events/`. Every file in that folder is loaded and validated against the schema in `src/content/schema.ts`. A typo or an unknown id fails the test suite rather than the game.
+Events are Markdown files in `src/content/events/`: prose first, with a short header for the logic.
 
-```yaml
-- id: arlong_park_rumor
-  title: Rumors from Cocoyasi
-  tone: story
-  once: true
-  conditions:
-    year: { min: 1520 }
-    region: [east_blue]
-  text: Sailors talk about a fish-man who rules a village with an iron fist.
-  choices:
-    - text: Sail there and confront him
-      check:
-        stat: strength
-        dc: 18
-        advantage: { devilFruit: [titanoboa] }
-        success:
-          text: The Sawtooth falls.
-          effects: { xp: 200, bounty: 5000000, worldFlags: { changed_arlong_park: true } }
-        failure:
-          text: You barely escape with your life.
-          effects: { health: -40 }
-    - text: Leave it to the Straw Hats
-      result:
-        text: Canon holds, for now.
+```markdown
+---
+id: arlong_park_rumor
+title: Rumors from Cocoyasi
+tone: story
+once: true
+when: { year: 1520+, region: east_blue }
+---
+Sailors talk about a fish-man who rules a village with an iron fist.
+
+## Sail there and confront him
+check: strength DC 18
+
+### Success
+The Sawtooth falls.
+→ xp +200, bounty +5,000,000, world: changed_arlong_park
+
+### Failure
+You barely escape with your life.
+→ health -40
+
+## Leave it to the Straw Hats
+Canon holds, for now.
 ```
 
-- **Conditions** can check age, year, region, birthplace, race, gender, stats, flags, bounty, berries, Devil Fruit and more.
-- **Checks** roll d20 + modifier against a DC. Use 10 for easy, 15 for medium, 20 for hard and 25 for very hard.
-- **Canon changes:** world flags starting with `changed_` count as changes to canon and award bonus prestige.
+Every file is validated when it loads. A typo, an unknown id or a broken condition is reported with its file and line, and fails the tests and the build.
 
-See `src/content/events/example.yaml` for a minimal reference.
+- **Guide:** [docs/WRITING_EVENTS.md](docs/WRITING_EVENTS.md) covers the format, conditions, effects, flags, ids and canon years.
+- **Event Workshop:** run `npm run workshop`, a dev-only page that lets you:
+  - browse and search every event;
+  - see content errors live as you save;
+  - check events against a test character, and play any event, forcing a check to succeed or fail;
+  - find unreachable events, unused flags and gaps in the timeline.
+- **VS Code snippets:** type `event`, `choice` or `check` in a `.md` file and press Tab.
 
 ---
 

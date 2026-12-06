@@ -1,0 +1,7 @@
+{
+  // Show snippet suggestions (event, story, choice, check, fx) while typing in Markdown.
+  "[markdown]": {
+    "editor.quickSuggestions": { "other": "on", "comments": "off", "strings": "off" },
+    "editor.snippetSuggestions": "top"
+  }
+}

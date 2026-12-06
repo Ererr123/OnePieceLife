@@ -83,6 +83,12 @@ export function Menu({ onClose }: { onClose: () => void }) {
           <p>Oldest age: {meta.oldestAge}</p>
         </section>
 
+        {import.meta.env.DEV && (
+          <a className="btn block w-full text-center" href="#workshop" onClick={onClose}>
+            Open Event Workshop (dev only)
+          </a>
+        )}
+
         <button
           className="btn w-full text-blood"
           onClick={() => {

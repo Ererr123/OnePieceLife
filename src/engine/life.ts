@@ -235,6 +235,15 @@ function finalizeDeath(state: GameState): void {
   }
 }
 
+/** Fire a specific event right now, ignoring its conditions (Event Workshop). */
+export function forceEvent(prev: GameState, event: GameEvent): GameState {
+  return produce(prev, (state) => {
+    state.pendingEvent = null;
+    fireEvent(state, event);
+    finalizeDeath(state);
+  });
+}
+
 function fireEvent(state: GameState, event: GameEvent): void {
   state.eventHistory[event.id] = state.year;
   if (event.choices && event.choices.length > 0) {
@@ -306,7 +315,16 @@ export function checkChance(state: GameState, check: NonNullable<Choice['check']
   return rollChance(state.character.stats[check.stat], check.dc, checkRoll(state, check));
 }
 
-export function resolveChoice(prev: GameState, content: Content, choiceIndex: number): GameState {
+/**
+ * Pick a choice of the pending event. `force` decides a check's outcome
+ * instead of rolling (the Event Workshop uses it to test both branches).
+ */
+export function resolveChoice(
+  prev: GameState,
+  content: Content,
+  choiceIndex: number,
+  force?: 'success' | 'failure',
+): GameState {
   const pending = prev.pendingEvent;
   if (!pending) return prev;
   const event = content.eventsById.get(pending.eventId);
@@ -324,7 +342,7 @@ export function resolveChoice(prev: GameState, content: Content, choiceIndex: nu
     let outcome: Outcome;
     let tag = '';
     if (choice.check) {
-      const ok = rng.chance(checkChance(state, choice.check));
+      const ok = force ? force === 'success' : rng.chance(checkChance(state, choice.check));
       outcome = ok ? choice.check.success : choice.check.failure;
       tag = ok ? ' [success]' : ' [failure]';
     } else {

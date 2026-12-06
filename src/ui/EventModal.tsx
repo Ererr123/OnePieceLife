@@ -26,7 +26,7 @@ export function EventModal({ game }: { game: GameState }) {
   return (
     <Shell story={event.tone === 'story'}>
       <h3 className="font-display text-2xl font-bold">{event.title}</h3>
-      <p className="leading-relaxed">{event.text}</p>
+      <p className="leading-relaxed whitespace-pre-line">{event.text}</p>
       <div className="space-y-2">
         {choices.map((c, i) => (
           <button key={i} className="btn w-full text-left" onClick={() => choose(i)}>

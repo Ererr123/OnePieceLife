@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
+import { getContentProblems } from '../content/loader';
 import { useGame } from '../store/gameStore';
 import { CreationScreen } from './CreationScreen';
 import { DeathScreen } from './DeathScreen';
@@ -7,7 +8,36 @@ import { Menu } from './Menu';
 import { Toasts } from './Toasts';
 import { WorldMap } from './WorldMap';
 
+/**
+ * The Event Workshop exists only on the dev server: in the published build
+ * `import.meta.env.DEV` is false, so this import (and the Workshop code) is
+ * dropped from the bundle.
+ */
+const Workshop = import.meta.env.DEV ? lazy(() => import('../workshop/Workshop')) : null;
+
+function useHash(): string {
+  const [hash, setHash] = useState(() => window.location.hash);
+  useEffect(() => {
+    const onChange = () => setHash(window.location.hash);
+    window.addEventListener('hashchange', onChange);
+    return () => window.removeEventListener('hashchange', onChange);
+  }, []);
+  return hash;
+}
+
 export function App() {
+  const hash = useHash();
+  if (Workshop && hash === '#workshop') {
+    return (
+      <Suspense fallback={<div className="p-8 text-center font-display text-2xl text-parchment">Opening the Workshop…</div>}>
+        <Workshop />
+      </Suspense>
+    );
+  }
+  return <Game />;
+}
+
+function Game() {
   const game = useGame((s) => s.game);
   const ready = useGame((s) => s.ready);
   const loadError = useGame((s) => s.loadError);
@@ -34,6 +64,16 @@ export function App() {
           Menu
         </button>
       </header>
+
+      {import.meta.env.DEV && getContentProblems().length > 0 && (
+        <div role="alert" className="panel border-2 border-blood p-3 text-sm">
+          <strong>{getContentProblems().length} event file problem(s).</strong> Broken events are skipped.{' '}
+          <a className="underline" href="#workshop">
+            Open the Event Workshop
+          </a>{' '}
+          to see them.
+        </div>
+      )}
 
       {loadError && (
         <div role="alert" className="panel border-2 border-blood p-3 text-sm">

@@ -1,0 +1,82 @@
+{
+  // Snippets for writing events (docs/WRITING_EVENTS.md). In a .md file, type
+  // the prefix and press Tab, then Tab again to jump between the blanks.
+  "New event": {
+    "scope": "markdown",
+    "prefix": "event",
+    "description": "A new event with one checked choice and one plain choice",
+    "body": [
+      "---",
+      "id: ${1:event_id}",
+      "title: ${2:Title}",
+      "when: { year: ${3:1510-1515} }",
+      "---",
+      "${4:What happens.}",
+      "",
+      "## ${5:First choice}",
+      "check: ${6|strength,agility,endurance,intellect,charisma,willpower|} DC ${7:15}",
+      "",
+      "### Success",
+      "${8:It works.}",
+      "→ ${9:xp +20}",
+      "",
+      "### Failure",
+      "${10:It doesn't.}",
+      "→ ${11:health -10}",
+      "",
+      "## ${12:Second choice}",
+      "${13:Something else happens.}",
+      "$0"
+    ]
+  },
+  "Story event": {
+    "scope": "markdown",
+    "prefix": "story",
+    "description": "A story (priority) event that happens once",
+    "body": [
+      "---",
+      "id: ${1:event_id}",
+      "title: ${2:Title}",
+      "tone: story",
+      "priority: true",
+      "once: true",
+      "when: { year: ${3:1512}, birthplace: ${4:loguetown} }",
+      "---",
+      "${5:What happens.}",
+      "",
+      "## ${6:Choice}",
+      "${7:Outcome.}",
+      "$0"
+    ]
+  },
+  "Choice": {
+    "scope": "markdown",
+    "prefix": "choice",
+    "description": "A plain choice",
+    "body": ["## ${1:Choice text}", "${2:What happens.}", "→ ${3:xp +10}", "$0"]
+  },
+  "Checked choice": {
+    "scope": "markdown",
+    "prefix": "check",
+    "description": "A choice with a d20 check",
+    "body": [
+      "## ${1:Choice text}",
+      "check: ${2|strength,agility,endurance,intellect,charisma,willpower|} DC ${3|10,15,20,25|}",
+      "",
+      "### Success",
+      "${4:It works.}",
+      "→ ${5:xp +20}",
+      "",
+      "### Failure",
+      "${6:It doesn't.}",
+      "→ ${7:health -10}",
+      "$0"
+    ]
+  },
+  "Effects": {
+    "scope": "markdown",
+    "prefix": "fx",
+    "description": "An effects line",
+    "body": ["→ ${1:xp +10, flag: something}"]
+  }
+}
