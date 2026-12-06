@@ -9,3 +9,16 @@ export function displayName(name: string, willOfD: boolean): string {
   if (parts.length === 1) return `D. ${parts[0]}`;
   return `${parts[0]} D. ${parts.slice(1).join(' ')}`;
 }
+
+/**
+ * The stored name, family name first as in One Piece ("Monkey" + "Luffy" →
+ * "Monkey Luffy"). The family name is one word so the D. lands after it.
+ */
+export function fullName(first: string, last: string): string {
+  return `${last.trim().replace(/\s+/g, '')} ${first.trim().replace(/\s+/g, ' ')}`.trim();
+}
+
+/** True when a name has both a family name and a given name. */
+export function hasFirstAndLastName(name: string): boolean {
+  return name.trim().split(/\s+/).length >= 2;
+}

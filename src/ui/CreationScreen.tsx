@@ -13,7 +13,7 @@ import {
   type CreationPicks,
 } from '../engine/life';
 import { DEFAULT_PAST_LIFE, getPastLife, PAST_LIVES } from '../content/pastLives';
-import { displayName } from '../engine/names';
+import { displayName, fullName, hasFirstAndLastName } from '../engine/names';
 import { allocationCost, CREATION_MAX, formatModifier, nextPointCost, STARTING_MAX } from '../engine/stats';
 import { randomSeed } from '../engine/rng';
 import { GENDERS, STAT_KEYS, type Gender, type Race, type StatKey } from '../engine/types';
@@ -24,7 +24,10 @@ import { TraitList } from './TraitList';
 export function CreationScreen() {
   const meta = useGame((s) => s.meta);
   const startLife = useGame((s) => s.startLife);
-  const [name, setName] = useState('');
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
+  const name = fullName(firstName, lastName);
+  const named = firstName.trim() !== '' && lastName.trim() !== '' && hasFirstAndLastName(name);
   const [gender, setGender] = useState<Gender>('male');
   const [birthplaceId, setBirthplaceId] = useState('loguetown');
   /** The player's own race pick; a birthplace may override it. */
@@ -144,21 +147,43 @@ export function CreationScreen() {
       </div>
 
       <div className="grid gap-4 sm:grid-cols-[1fr_auto]">
-        <label className="block">
-          <span className="text-sm font-semibold">Name</span>
-          <input
-            className="mt-1 w-full rounded-md border border-ink/30 bg-white/60 px-3 py-2"
-            value={name}
-            maxLength={30}
-            placeholder="Your new name"
-            onChange={(e) => setName(e.target.value)}
-          />
-          {willOfD && name.trim() && (
-            <span className="mt-1 block text-xs text-ink-soft">
-              Known to the world as <strong className="text-ink">{displayName(name, true)}</strong>
-            </span>
-          )}
-        </label>
+        <div>
+          <div className="grid gap-2 sm:grid-cols-2">
+            <label className="block">
+              <span className="text-sm font-semibold">First name</span>
+              <input
+                className="mt-1 w-full rounded-md border border-ink/30 bg-white/60 px-3 py-2"
+                value={firstName}
+                maxLength={20}
+                placeholder="Luffy"
+                required
+                onChange={(e) => setFirstName(e.target.value)}
+              />
+            </label>
+            <label className="block">
+              <span className="text-sm font-semibold">Last name</span>
+              <input
+                className="mt-1 w-full rounded-md border border-ink/30 bg-white/60 px-3 py-2"
+                value={lastName}
+                maxLength={20}
+                placeholder="Monkey"
+                required
+                // Family names are one word, so the D. has one place to go.
+                onChange={(e) => setLastName(e.target.value.replace(/\s/g, ''))}
+              />
+            </label>
+          </div>
+          <span className="mt-1 block text-xs text-ink-soft">
+            {named ? (
+              <>
+                Known to the world as <strong className="text-ink">{displayName(name, willOfD)}</strong> (family name
+                first)
+              </>
+            ) : (
+              'Enter a first and last name.'
+            )}
+          </span>
+        </div>
         <div>
           <span className="text-sm font-semibold">Gender</span>
           <div className="mt-1 flex gap-2" role="radiogroup" aria-label="Gender">
@@ -453,7 +478,7 @@ export function CreationScreen() {
 
       <button
         className="btn-primary w-full"
-        disabled={left < 0}
+        disabled={left < 0 || !named}
         onClick={() =>
           startLife({
             name,

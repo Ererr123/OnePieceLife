@@ -10,7 +10,7 @@ import { WILL_OF_D, willOfDConflict } from '../content/willOfD';
 import { checkConditions } from './conditions';
 import { applyEffects, describeEffects, eatFruit, kill } from './effects';
 import { pushLog } from './log';
-import { displayName } from './names';
+import { displayName, hasFirstAndLastName } from './names';
 import { Rng } from './rng';
 import {
   addTraining,
@@ -111,6 +111,7 @@ export function newLife(input: NewLifeInput, meta: MetaState): GameState {
   if (STAT_KEYS.some((k) => BASE_STAT + input.allocation[k] > CREATION_MAX)) {
     throw new Error(`Scores can only be bought up to ${CREATION_MAX}`);
   }
+  if (!hasFirstAndLastName(input.name)) throw new Error('Enter a first and last name');
   const pastLife = getPastLife(input.pastLife ?? DEFAULT_PAST_LIFE);
   const spent = allocationCost(input.allocation);
   const fruit = input.devilFruit ? getDevilFruit(input.devilFruit) : null;
@@ -139,7 +140,7 @@ export function newLife(input: NewLifeInput, meta: MetaState): GameState {
     rngState: 0,
     year,
     character: {
-      name: input.name.trim() || 'Nameless',
+      name: input.name.trim().replace(/\s+/g, ' '),
       age: startAge,
       birthYear,
       gender: birthplace.forcedGender ?? input.gender,

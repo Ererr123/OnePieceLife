@@ -14,6 +14,7 @@ import {
   visibleChoices,
 } from '../engine/life';
 import { INITIAL_META } from '../engine/meta';
+import { fullName } from '../engine/names';
 import { EMPTY_CONTENT, fixtureContent, freshLife, lifeInput, playLife } from './fixtures';
 
 const outcome = (text: string, effects?: object) => ({ text, effects });
@@ -41,8 +42,16 @@ describe('newLife', () => {
     );
   });
 
-  it('falls back to a default name', () => {
-    expect(newLife(lifeInput({ name: '   ' }), INITIAL_META).character.name).toBe('Nameless');
+  it('requires a first and last name', () => {
+    expect(() => newLife(lifeInput({ name: '   ' }), INITIAL_META)).toThrow(/first and last name/);
+    expect(() => newLife(lifeInput({ name: 'Luffy' }), INITIAL_META)).toThrow(/first and last name/);
+    expect(newLife(lifeInput({ name: ' Monkey   Luffy ' }), INITIAL_META).character.name).toBe('Monkey Luffy');
+  });
+
+  it('stores the family name first, as in One Piece', () => {
+    expect(fullName('Luffy', 'Monkey')).toBe('Monkey Luffy');
+    expect(fullName(' Nico ', ' Ro bin ')).toBe('Robin Nico');
+    expect(fullName('Luffy', '')).toBe('Luffy');
   });
 });
 

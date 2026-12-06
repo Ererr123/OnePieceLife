@@ -14,7 +14,7 @@ export const EMPTY_CONTENT = fixtureContent([]);
 
 export function lifeInput(over: Partial<NewLifeInput> = {}): NewLifeInput {
   return {
-    name: 'Tester',
+    name: 'Test Tester',
     gender: 'male',
     birthplace: 'loguetown',
     race: 'human',

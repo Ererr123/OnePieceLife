@@ -40,7 +40,7 @@ export interface RaceDef {
 
 /*
  * Flags here are hooks for future events and systems, e.g.
- *   conditions: { race: [merfolk], age: { min: 30 } }      → tail splits into legs
+ *   conditions: { race: [merfolk], gender: [female], age: { min: 30 } }  → a mermaid’s tail splits into legs (a merman’s never does)
  *   conditions: { flags: { hunted_by_world_government: true } }
  *   conditions: { flags: { sulong_form: true } }           → full-moon events
  */
@@ -70,10 +70,10 @@ export const RACES_DATA: RaceDef[] = [
     name: 'Merfolk',
     selectable: true,
     homelands: ['fishman_island'],
-    blurb: 'The fastest swimmers in the world. Their tails only split into legs at age 30.',
+    blurb: 'The fastest swimmers in the world. A mermaid’s tail splits into legs at 30; a merman’s never does.',
     capBonus: { agility: 2 },
     advantages: ['+3 Agility, +1 Charisma', 'Agility trainable up to 22', 'Breathes underwater', 'Fastest swimmer in the sea', 'Can talk to fish'],
-    drawbacks: ['No legs on land until age 30', 'Prime target for slave traders', '-1 Strength'],
+    drawbacks: ['No legs on land: mermaids get them at 30, mermen never', 'Prime target for slave traders', '-1 Strength'],
     effects: {
       stats: { agility: 3, charisma: 1, strength: -1 },
       flags: {
