@@ -1,4 +1,4 @@
-import type { Race } from '../engine/types';
+import type { Race, Stats } from '../engine/types';
 import type { Effects } from './schema';
 
 /**
@@ -12,12 +12,15 @@ export const WILL_OF_D: {
   advantages: string[];
   drawbacks: string[];
   effects: Effects;
+  /** Raises the training cap (see engine/stats.ts). */
+  capBonus: Partial<Stats>;
 } = {
   cost: 5,
   blurb:
     'A hidden letter in your name, carried by a bloodline the World Government fears. Those who bear it tend to change the world, and to smile when they die.',
   advantages: [
-    '+2 Willpower',
+    '+2 Willpower, trainable up to 22',
+    'Advantage on Willpower checks',
     "Conqueror's Haki aptitude",
     'Smiles in the face of death',
     'A "D." in your name',
@@ -30,8 +33,10 @@ export const WILL_OF_D: {
       conquerors_haki_aptitude: true,
       smiles_at_death: true,
       watched_by_world_government: true,
+      advantage_willpower: true,
     },
   },
+  capBonus: { willpower: 2 },
 };
 
 /** Why a character can't carry the Will of D., or null if they can. */

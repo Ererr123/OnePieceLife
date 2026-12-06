@@ -133,11 +133,11 @@ export const BIRTHPLACES: BirthplaceDef[] = [
       'Can read Poneglyphs',
       'Nico Robin is your ally',
       `Instant ${ROBIN_FIRST_BOUNTY.toLocaleString('en-US')} ฿ bounty, the same as Robin's`,
-      '+4 Intellect, +1 Willpower',
+      '+3 Intellect, +1 Willpower',
       'Hunted by the World Government: -40 marine rep',
     ],
     effects: {
-      stats: { intellect: 4, willpower: 1 },
+      stats: { intellect: 3, willpower: 1 },
       bounty: ROBIN_FIRST_BOUNTY,
       reputation: { marines: -40, revolutionaries: 5 },
       flags: {

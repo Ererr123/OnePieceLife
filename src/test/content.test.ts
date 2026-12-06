@@ -39,7 +39,7 @@ describe('content loading', () => {
 
   it('requires exactly one of result/check on a choice', () => {
     const outcome = { text: 'o' };
-    const check = { stat: 'strength', difficulty: 5, success: outcome, failure: outcome };
+    const check = { stat: 'strength', dc: 5, success: outcome, failure: outcome };
     expect(() =>
       fixtureContent([{ id: 'a', title: 't', text: 'x', choices: [{ text: 'c' }] }]),
     ).toThrow(/exactly one/);

@@ -7,12 +7,13 @@ import {
   doAction,
   newLife,
   resolveChoice,
+  spendAsi,
   SAVE_VERSION,
   type ActionId,
 } from '../engine/life';
 import { endLife, INITIAL_META, newAchievements } from '../engine/meta';
 import { importSave, migratePersisted } from '../engine/save';
-import type { GameState, MetaState, NewLifeInput } from '../engine/types';
+import type { GameState, MetaState, NewLifeInput, StatKey } from '../engine/types';
 
 interface Store {
   game: GameState | null;
@@ -30,6 +31,7 @@ interface Store {
   ageUp: () => void;
   choose: (index: number) => void;
   act: (id: ActionId) => void;
+  improve: (stat: StatKey) => void;
   finishLife: () => void;
   dismissToasts: () => void;
   loadSave: (json: string) => void;
@@ -84,6 +86,10 @@ export const useGame = create<Store>()(
         choose: (index) => {
           const g = getState().game;
           if (g) commit(resolveChoice(g, getContent(), index));
+        },
+        improve: (stat) => {
+          const g = getState().game;
+          if (g) commit(spendAsi(g, stat));
         },
         act: (id) => {
           const g = getState().game;

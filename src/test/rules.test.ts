@@ -1,7 +1,7 @@
 import { produce } from 'immer';
 import { describe, expect, it } from 'vitest';
 import { checkConditions } from '../engine/conditions';
-import { applyEffects, describeEffects, STAT_MAX } from '../engine/effects';
+import { applyEffects, describeEffects, STAT_MAX, STAT_MIN } from '../engine/effects';
 import { nextRandom, Rng } from '../engine/rng';
 import { DEFAULT_BIRTH_YEAR, DEFAULT_START_AGE } from '../engine/timeline';
 import { freshLife } from './fixtures';
@@ -63,7 +63,7 @@ describe('effects', () => {
     });
     const ch = s.character;
     expect(ch.stats.strength).toBe(STAT_MAX);
-    expect(ch.stats.agility).toBe(0);
+    expect(ch.stats.agility).toBe(STAT_MIN);
     expect(ch.health).toBe(100);
     expect(ch.berries).toBe(0);
     expect(ch.bounty).toBe(0);

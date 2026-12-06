@@ -168,7 +168,7 @@ describe('canonical traits', () => {
 
   it('Lunarian: tough, hunted by the World Government and Marines', () => {
     const c = ch('lunarian');
-    expect(c.stats.endurance).toBe(BASE_STAT + 6);
+    expect(c.stats.endurance).toBe(BASE_STAT + 3);
     expect(c.flags).toMatchObject({ lunarian_flame: true, hunted_by_world_government: true });
     expect(c.reputation.marines).toBeLessThanOrEqual(-30);
   });
@@ -204,7 +204,7 @@ describe('canonical traits', () => {
   it('Dwarf: fast but gullible', () => {
     const c = ch('dwarf');
     // Dwarves are born in Dressrosa (+1 agility from the birthplace).
-    expect(c.stats.agility).toBe(BASE_STAT + 4 + 1);
+    expect(c.stats.agility).toBe(BASE_STAT + 3 + 1);
     expect(c.stats.intellect).toBe(BASE_STAT - 2);
     expect(c.flags.gullible).toBe(true);
   });
@@ -257,7 +257,7 @@ describe('race variants', () => {
     expect(rabbit.raceVariant).toBe('rabbit');
     expect(rabbit.flags.mink_leap).toBe(true);
     expect(bear.flags.thick_fur).toBe(true);
-    expect(rabbit.stats.agility - bear.stats.agility).toBe(3); // +2 vs -1
+    expect(rabbit.stats.agility - bear.stats.agility).toBe(2); // +1 vs -1
     // Race traits still apply to every variant.
     expect(bear.flags.electro).toBe(true);
   });

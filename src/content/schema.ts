@@ -36,6 +36,8 @@ export const effectsSchema = z
     reputation: z.partialRecord(z.enum(FACTIONS), z.number()).optional(),
     flags: z.record(z.string(), flagValue).optional(),
     worldFlags: z.record(z.string(), flagValue).optional(),
+    /** Experience (levels up, grants Ability Score Improvements). */
+    xp: z.number().int().nonnegative().optional(),
     devilFruit: z.string().optional(),
     death: z.string().optional(),
   })
@@ -55,11 +57,18 @@ export const choiceSchema = z
     requires: conditionsSchema.optional(),
     /** Plain outcome, used when there is no check. */
     result: outcomeSchema.optional(),
-    /** Stat check: chance scales with (stat - difficulty). */
+    /**
+     * Ability check: d20 + modifier vs DC (5 very easy, 10 easy, 15 medium,
+     * 20 hard, 25 very hard, 30 nearly impossible).
+     */
     check: z
       .object({
         stat: statKey,
-        difficulty: z.number(),
+        dc: z.number().int(),
+        /** Roll twice, keep the higher, when these pass. */
+        advantage: conditionsSchema.optional(),
+        /** Roll twice, keep the lower, when these pass. */
+        disadvantage: conditionsSchema.optional(),
         success: outcomeSchema,
         failure: outcomeSchema,
       })

@@ -1,7 +1,8 @@
 import type { Effects } from '../content/schema';
+import { gainXp, STAT_MAX, STAT_MIN } from './stats';
 import type { Character, Faction, GameState, StatKey } from './types';
 
-export const STAT_MAX = 100;
+export { STAT_MAX, STAT_MIN };
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
@@ -13,7 +14,7 @@ export function applyEffects(state: GameState, e: Effects | undefined): void {
   if (e.stats) {
     for (const [key, delta] of Object.entries(e.stats)) {
       const k = key as StatKey;
-      ch.stats[k] = clamp(ch.stats[k] + delta, 0, STAT_MAX);
+      ch.stats[k] = clamp(ch.stats[k] + delta, STAT_MIN, STAT_MAX);
     }
   }
   if (e.health !== undefined) ch.health = clamp(ch.health + e.health, 0, 100);
@@ -28,6 +29,7 @@ export function applyEffects(state: GameState, e: Effects | undefined): void {
   if (e.flags) Object.assign(ch.flags, e.flags);
   if (e.worldFlags) Object.assign(state.worldFlags, e.worldFlags);
   if (e.devilFruit && ch.devilFruit === null) ch.devilFruit = e.devilFruit;
+  if (e.xp) gainXp(state, e.xp);
   if (e.death) kill(ch, e.death);
 }
 
@@ -44,6 +46,7 @@ export function describeEffects(e: Effects | undefined): string {
   const parts: string[] = [];
   const signed = (n: number) => (n > 0 ? `+${n}` : `${n}`);
   for (const [k, v] of Object.entries(e.stats ?? {})) parts.push(`${signed(v)} ${k}`);
+  if (e.xp) parts.push(`${signed(e.xp)} XP`);
   if (e.health) parts.push(`${signed(e.health)} health`);
   if (e.berries) parts.push(`${signed(e.berries)} ฿`);
   if (e.bounty) parts.push(`${signed(e.bounty)} bounty`);

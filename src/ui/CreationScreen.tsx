@@ -5,6 +5,7 @@ import { fallbackRace, raceConflict, resolveRace } from '../content/compatibilit
 import { WILL_OF_D, willOfDConflict } from '../content/willOfD';
 import { BASE_STAT, creationPoints, emptyStats, pointsForStats, raceCost } from '../engine/life';
 import { displayName } from '../engine/names';
+import { allocationCost, CREATION_MAX, formatModifier, nextPointCost } from '../engine/stats';
 import { randomSeed } from '../engine/rng';
 import { GENDERS, STAT_KEYS, type Gender, type Race, type StatKey } from '../engine/types';
 import { useGame } from '../store/gameStore';
@@ -30,7 +31,7 @@ export function CreationScreen() {
   const variant = getVariant(raceId, variants[raceId]);
   const total = creationPoints(meta);
   const budget = pointsForStats(meta, birthplaceId, chosenRace, willOfD);
-  const spent = STAT_KEYS.reduce((s, k) => s + alloc[k], 0);
+  const spent = allocationCost(alloc);
   const left = budget - spent;
   const effectiveGender = birthplace.forcedGender ?? gender;
 
@@ -70,9 +71,10 @@ export function CreationScreen() {
 
   const bump = (k: StatKey, d: number) =>
     setAlloc((a) => {
-      const next = a[k] + d;
-      if (next < 0 || (d > 0 && left <= 0)) return a;
-      return { ...a, [k]: next };
+      if (d < 0) return a[k] > 0 ? { ...a, [k]: a[k] - 1 } : a;
+      const cost = nextPointCost(a[k]);
+      if (cost === null || cost > budget - allocationCost(a)) return a;
+      return { ...a, [k]: a[k] + 1 };
     });
 
   const paidRace = raceCost(birthplaceId, chosenRace);
@@ -302,11 +304,16 @@ export function CreationScreen() {
       </section>
 
       <section>
-        <span className="text-sm font-semibold">Talents</span>
+        <span className="text-sm font-semibold">Ability Scores</span>
+        <p className="mt-1 text-xs text-ink-soft">
+          Scores start at 8 and can be bought up to {CREATION_MAX}; 14 and 15 cost 2 points each. 10 is an ordinary
+          adult, 20 the human peak. Training raises them as you grow up.
+        </p>
         <div className="mt-2 grid gap-2 sm:grid-cols-2">
           {STAT_KEYS.map((k) => {
             const bonus = statBonus(k);
-            const value = Math.max(0, BASE_STAT + alloc[k] + bonus);
+            const value = Math.max(1, BASE_STAT + alloc[k] + bonus);
+            const cost = nextPointCost(alloc[k]);
             return (
               <div key={k} className="flex items-center justify-between rounded-md bg-parchment-dark/60 px-3 py-2">
                 <span>
@@ -322,8 +329,15 @@ export function CreationScreen() {
                   <button className="btn px-2 py-0.5" onClick={() => bump(k, -1)} disabled={alloc[k] === 0}>
                     −
                   </button>
-                  <span className="w-6 text-center font-mono font-bold">{value}</span>
-                  <button className="btn px-2 py-0.5" onClick={() => bump(k, 1)} disabled={left <= 0}>
+                  <span className="w-14 text-center font-mono font-bold">
+                    {value} <span className="text-xs font-normal text-ink-soft">({formatModifier(value)})</span>
+                  </span>
+                  <button
+                    className="btn px-2 py-0.5"
+                    onClick={() => bump(k, 1)}
+                    disabled={cost === null || cost > left}
+                    title={cost === null ? `Max ${CREATION_MAX} at creation` : `Costs ${cost} point${cost > 1 ? 's' : ''}`}
+                  >
                     +
                   </button>
                 </div>

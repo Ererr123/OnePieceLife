@@ -3,7 +3,9 @@ import { z } from 'zod';
 import { BIRTHPLACES_BY_ID } from '../content/birthplaces';
 import { getVariant } from '../content/races';
 import { applyEffects } from './effects';
-import { SAVE_VERSION } from './life';
+import { ACTIONS_PER_YEAR, SAVE_VERSION } from './life';
+import { asiPointsUpTo, BASE_STAT, HUMAN_CAP, levelForXp, STAT_MIN, XP_PER_ACTION, XP_PER_YEAR } from './stats';
+import { DEFAULT_START_AGE } from './timeline';
 import { INITIAL_META } from './meta';
 import {
   FACTIONS,
@@ -14,6 +16,7 @@ import {
   type GameState,
   type MetaState,
   type Race,
+  type Stats,
 } from './types';
 
 const REMOVED_RACES = ['longarm', 'longleg'];
@@ -58,6 +61,23 @@ export function migrateGame(game: GameState | null): GameState | null {
   if (g.version < 5) {
     g = { ...g, version: 5, character: { ...g.character, willOfD: false } };
   }
+  // v6 moved stats to a D&D-style 1–30 scale and added training progress,
+  // XP and ability score improvements. Old 0–100 scores (base 5) are mapped
+  // onto the new scale; routine XP for the years already lived is credited.
+  if (g.version < 6) {
+    g = produce(g, (d) => {
+      const ch = d.character;
+      for (const k of STAT_KEYS) {
+        const old = ch.stats[k];
+        ch.stats[k] = Math.min(HUMAN_CAP, Math.max(STAT_MIN, Math.round(BASE_STAT + (old - 5) / 5)));
+      }
+      ch.training = Object.fromEntries(STAT_KEYS.map((k) => [k, 0])) as Stats;
+      const years = Math.max(0, ch.age - DEFAULT_START_AGE);
+      ch.xp = years * (XP_PER_YEAR + ACTIONS_PER_YEAR * XP_PER_ACTION);
+      ch.asiPoints = asiPointsUpTo(levelForXp(ch.xp));
+      d.version = 6;
+    });
+  }
   if (g.version > SAVE_VERSION) {
     throw new Error(`Save is from a newer version (${g.version}) of the game.`);
   }
@@ -76,6 +96,10 @@ export function migrateMeta(meta: Partial<MetaState> | undefined): MetaState {
 const num = z.number().finite();
 const flags = z.record(z.string(), z.union([z.boolean(), z.number(), z.string()]));
 
+const statsSchema = z.object(
+  Object.fromEntries(STAT_KEYS.map((k) => [k, num])) as Record<(typeof STAT_KEYS)[number], typeof num>,
+);
+
 const gameSchema = z.looseObject({
   version: z.literal(SAVE_VERSION),
   rngState: num,
@@ -90,7 +114,10 @@ const gameSchema = z.looseObject({
     birthplace: z.string().refine((id) => BIRTHPLACES_BY_ID.has(id), 'unknown birthplace'),
     region: z.enum(REGIONS),
     willOfD: z.boolean(),
-    stats: z.object(Object.fromEntries(STAT_KEYS.map((k) => [k, num])) as Record<(typeof STAT_KEYS)[number], typeof num>),
+    stats: statsSchema,
+    training: statsSchema,
+    xp: num.nonnegative(),
+    asiPoints: num.nonnegative(),
     health: num,
     berries: num,
     bounty: num,

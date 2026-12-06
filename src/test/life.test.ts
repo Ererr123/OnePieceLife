@@ -150,7 +150,7 @@ describe('resolveChoice', () => {
           text: 'check',
           check: {
             stat: 'strength',
-            difficulty: -100, // always 95%
+            dc: -100, // always 95%
             success: outcome('win', { flags: { won: true } }),
             failure: outcome('lose', { flags: { won: false } }),
           },
@@ -203,7 +203,7 @@ describe('actions', () => {
     let s = freshLife();
     for (let i = 0; i < ACTIONS_PER_YEAR; i++) s = doAction(s, 'train_strength');
     expect(s.actionsLeft).toBe(0);
-    expect(s.character.stats.strength).toBeGreaterThan(BASE_STAT);
+    expect(s.character.training.strength + s.character.stats.strength).toBeGreaterThan(BASE_STAT);
     expect(doAction(s, 'train_strength')).toBe(s);
   });
 
@@ -243,7 +243,7 @@ describe('determinism', () => {
         choices: [
           {
             text: 'flip',
-            check: { stat: 'agility', difficulty: 5, success: outcome('h', { berries: 1 }), failure: outcome('t', { health: -30 }) },
+            check: { stat: 'agility', dc: 5, success: outcome('h', { berries: 1 }), failure: outcome('t', { health: -30 }) },
           },
         ],
       },

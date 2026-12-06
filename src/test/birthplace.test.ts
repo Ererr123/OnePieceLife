@@ -69,8 +69,10 @@ describe('point budget', () => {
 
   it('a hard-start birthplace grants extra points', () => {
     expect(pointsForStats(INITIAL_META, 'dressrosa')).toBe(18);
-    expect(() => freshLife({ birthplace: 'dressrosa', allocation: statsWith('strength', 18) })).not.toThrow();
-    expect(() => freshLife({ birthplace: 'dressrosa', allocation: statsWith('strength', 19) })).toThrow();
+    // Two scores bought to 15 cost 9 points each.
+    const full = { ...emptyStats(), strength: 7, agility: 7 };
+    expect(() => freshLife({ birthplace: 'dressrosa', allocation: full })).not.toThrow();
+    expect(() => freshLife({ birthplace: 'dressrosa', allocation: { ...full, charisma: 1 } })).toThrow(/Too many/);
   });
 
   it('prestige bonus points stack with the birthplace budget', () => {

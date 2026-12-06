@@ -73,10 +73,10 @@ describe('buying the Will of D.', () => {
   });
 
   it('rejects overspending once the Will is paid for', () => {
-    const budget = pointsForStats(INITIAL_META, 'loguetown', 'human', true);
-    const alloc = { ...emptyStats(), strength: budget };
+    expect(pointsForStats(INITIAL_META, 'loguetown', 'human', true)).toBe(10);
+    const alloc = { ...emptyStats(), strength: 7, agility: 1 }; // 9 + 1 points
     expect(() => newLife(lifeInput({ willOfD: true, allocation: alloc }), INITIAL_META)).not.toThrow();
-    const over = { ...emptyStats(), strength: budget + 1 };
+    const over = { ...alloc, agility: 2 };
     expect(() => newLife(lifeInput({ willOfD: true, allocation: over }), INITIAL_META)).toThrow(/Too many/);
   });
 

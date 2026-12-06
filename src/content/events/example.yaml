@@ -4,6 +4,8 @@
 # Event fields: id, title, text, tone, weight, once, cooldown, priority,
 # conditions, effects (choiceless events) or choices.
 # A choice has `requires` (optional) and exactly one of `result` or `check`.
+# A check is d20 + modifier vs `dc` (10 easy, 15 medium, 20 hard, 25 very hard),
+# with optional `advantage` / `disadvantage` conditions.
 # worldFlags starting with `changed_` count as canon changes (bonus prestige).
 
 - id: example_story
@@ -18,7 +20,7 @@
     - text: Try to change canon (stat check)
       check:
         stat: agility
-        difficulty: 10
+        dc: 12
         success:
           text: You changed the story.
           effects: { worldFlags: { changed_example: true } }

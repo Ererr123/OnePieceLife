@@ -1,4 +1,4 @@
-import type { Race } from '../engine/types';
+import type { Race, Stats } from '../engine/types';
 import type { Effects } from './schema';
 
 /** A sub-type of a race (Mink: rabbit, dog…; Fish-Man: shark, octopus…). */
@@ -10,6 +10,8 @@ export interface RaceVariant {
   drawbacks?: string[];
   /** Applied after the race's own effects. */
   effects: Effects;
+  /** Raises the training cap above 20 for these scores. */
+  capBonus?: Partial<Stats>;
 }
 
 export interface RaceDef {
@@ -28,6 +30,8 @@ export interface RaceDef {
   drawbacks: string[];
   /** Applied once at birth, before birthplace effects. Keep in sync with the text above. */
   effects: Effects;
+  /** Raises the training cap above 20 (the human peak) for these scores. */
+  capBonus?: Partial<Stats>;
   /** If set, this race can ONLY be born in these birthplaces. */
   homelands?: string[];
   /** If set, the player picks one; the first is the default. */
@@ -67,7 +71,8 @@ export const RACES_DATA: RaceDef[] = [
     selectable: true,
     homelands: ['fishman_island'],
     blurb: 'The fastest swimmers in the world. Their tails only split into legs at age 30.',
-    advantages: ['+3 Agility, +1 Charisma', 'Breathes underwater', 'Fastest swimmer in the sea', 'Can talk to fish'],
+    capBonus: { agility: 2 },
+    advantages: ['+3 Agility, +1 Charisma', 'Agility trainable up to 22', 'Breathes underwater', 'Fastest swimmer in the sea', 'Can talk to fish'],
     drawbacks: ['No legs on land until age 30', 'Prime target for slave traders', '-1 Strength'],
     effects: {
       stats: { agility: 3, charisma: 1, strength: -1 },
@@ -89,10 +94,11 @@ export const RACES_DATA: RaceDef[] = [
     homelands: ['dressrosa'],
     blurb:
       'Tiny people from the Tontatta Kingdom on Green Bit, next to Dressrosa. Enormously strong for their size, blindingly fast, and famously easy to fool.',
-    advantages: ['+4 Agility, +2 Strength', 'Tiny: easy to hide'],
+    capBonus: { agility: 2, strength: 2 },
+    advantages: ['+3 Agility, +2 Strength', 'Agility and Strength trainable up to 22', 'Tiny: easy to hide'],
     drawbacks: ['Gullible: -2 Intellect', 'Fragile: -2 Endurance'],
     effects: {
-      stats: { agility: 4, strength: 2, intellect: -2, endurance: -2 },
+      stats: { agility: 3, strength: 2, intellect: -2, endurance: -2 },
       flags: { tiny: true, gullible: true },
     },
   },
@@ -102,7 +108,8 @@ export const RACES_DATA: RaceDef[] = [
     selectable: true,
     homelands: ['fishman_island'],
     blurb: 'Born ten times stronger than a human, and twice that underwater. Treated as monsters on the surface.',
-    advantages: ['+3 Strength, +2 Endurance', 'Breathes underwater', 'Huge strength in water'],
+    capBonus: { strength: 2 },
+    advantages: ['+3 Strength, +2 Endurance', 'Strength trainable up to 22', 'Breathes underwater', 'Huge strength in water'],
     drawbacks: ['Human prejudice: -10 marine rep', 'Humans refuse to share blood'],
     effects: {
       stats: { strength: 3, endurance: 2 },
@@ -114,8 +121,8 @@ export const RACES_DATA: RaceDef[] = [
         id: 'shark',
         name: 'Shark',
         blurb: 'Rows of teeth and a predator’s instincts, like Arlong.',
-        advantages: ['+2 Strength', 'Shark teeth: a deadly bite'],
-        effects: { stats: { strength: 2 }, flags: { shark_teeth: true } },
+        advantages: ['+1 Strength', 'Shark teeth: a deadly bite'],
+        effects: { stats: { strength: 1 }, flags: { shark_teeth: true } },
       },
       {
         id: 'octopus',
@@ -146,7 +153,8 @@ export const RACES_DATA: RaceDef[] = [
     selectable: true,
     homelands: ['zou'],
     blurb: 'Animal people who are born warriors, with Electro running through their bodies.',
-    advantages: ['+3 Agility, +2 Strength', 'Electro from birth', 'Sulong form under a full moon'],
+    capBonus: { agility: 2 },
+    advantages: ['+3 Agility, +2 Strength', 'Agility trainable up to 22', 'Electro from birth', 'Sulong form under a full moon'],
     drawbacks: ['Sulong is uncontrolled without training', 'Instantly recognizable'],
     effects: {
       stats: { agility: 3, strength: 2 },
@@ -157,9 +165,9 @@ export const RACES_DATA: RaceDef[] = [
         id: 'rabbit',
         name: 'Rabbit',
         blurb: 'The fastest of the minks, like Carrot.',
-        advantages: ['+2 Agility', 'Huge leaps'],
+        advantages: ['+1 Agility', 'Huge leaps'],
         drawbacks: ['-1 Endurance'],
-        effects: { stats: { agility: 2, endurance: -1 }, flags: { mink_leap: true } },
+        effects: { stats: { agility: 1, endurance: -1 }, flags: { mink_leap: true } },
       },
       {
         id: 'dog',
@@ -179,9 +187,9 @@ export const RACES_DATA: RaceDef[] = [
         id: 'bear',
         name: 'Bear',
         blurb: 'Big and powerful, like Bepo.',
-        advantages: ['+2 Strength, +1 Endurance', 'Thick fur: handles the cold'],
+        advantages: ['+1 Strength, +1 Endurance', 'Thick fur: handles the cold'],
         drawbacks: ['-1 Agility'],
-        effects: { stats: { strength: 2, endurance: 1, agility: -1 }, flags: { thick_fur: true } },
+        effects: { stats: { strength: 1, endurance: 1, agility: -1 }, flags: { thick_fur: true } },
       },
     ],
   },
@@ -191,7 +199,8 @@ export const RACES_DATA: RaceDef[] = [
     cost: 6,
     selectable: true,
     blurb: 'A near-extinct tribe with a third eye. Awakened, it can read Poneglyphs.',
-    advantages: ['+2 Intellect, +2 Willpower', 'Third eye can awaken to read Poneglyphs'],
+    capBonus: { intellect: 2 },
+    advantages: ['+2 Intellect, +2 Willpower', 'Intellect trainable up to 22', 'Third eye can awaken to read Poneglyphs'],
     drawbacks: ['Shunned as a monster: -2 Charisma', 'Hunted by collectors'],
     effects: {
       stats: { intellect: 2, willpower: 2, charisma: -2 },
@@ -204,9 +213,10 @@ export const RACES_DATA: RaceDef[] = [
     selectable: true,
     homelands: ['elbaf'],
     blurb: 'Towering warriors from Elbaf, bound by a code of honor and battle.',
-    advantages: ['+5 Strength, +3 Endurance', 'Enormous size'],
-    drawbacks: ['-3 Agility', "Doesn't fit on most ships or in most towns"],
-    effects: { stats: { strength: 5, endurance: 3, agility: -3 }, flags: { giant_size: true } },
+    capBonus: { strength: 4, endurance: 2 },
+    advantages: ['+3 Strength, +2 Endurance', 'Strength trainable up to 24, Endurance up to 22', 'Enormous size'],
+    drawbacks: ['-2 Agility', "Doesn't fit on most ships or in most towns"],
+    effects: { stats: { strength: 3, endurance: 2, agility: -2 }, flags: { giant_size: true } },
   },
   {
     id: 'buccaneer',
@@ -214,10 +224,11 @@ export const RACES_DATA: RaceDef[] = [
     cost: 8,
     selectable: true,
     blurb: 'A huge, immensely durable people the World Government enslaved and nearly wiped out.',
-    advantages: ['+4 Strength, +3 Endurance', 'Huge and incredibly durable'],
+    capBonus: { strength: 2, endurance: 4 },
+    advantages: ['+3 Strength, +2 Endurance', 'Endurance trainable up to 24, Strength up to 22', 'Huge and incredibly durable'],
     drawbacks: ['Hunted by the World Government', 'Enslavement target: -20 marine rep'],
     effects: {
-      stats: { strength: 4, endurance: 3 },
+      stats: { strength: 3, endurance: 2 },
       reputation: { marines: -20 },
       flags: { buccaneer_blood: true, hunted_by_world_government: true, slave_trade_target: true },
     },
@@ -228,10 +239,11 @@ export const RACES_DATA: RaceDef[] = [
     cost: 9,
     selectable: true,
     blurb: 'Horned demons out of legend. Monstrously strong and tough, and feared wherever they go.',
-    advantages: ['+5 Strength, +3 Endurance, +1 Willpower', 'Horns: terrifying presence'],
-    drawbacks: ['Feared as a demon: -2 Charisma'],
+    capBonus: { strength: 4, endurance: 2 },
+    advantages: ['+3 Strength, +2 Endurance, +1 Willpower', 'Strength trainable up to 24, Endurance up to 22', 'Horns: terrifying presence'],
+    drawbacks: ['Feared as a demon: -1 Charisma'],
     effects: {
-      stats: { strength: 5, endurance: 3, willpower: 1, charisma: -2 },
+      stats: { strength: 3, endurance: 2, willpower: 1, charisma: -1 },
       flags: { oni_horns: true },
     },
   },
@@ -240,10 +252,12 @@ export const RACES_DATA: RaceDef[] = [
     name: 'Lunarian',
     cost: 12,
     selectable: true,
+    capBonus: { endurance: 4, strength: 2 },
     blurb:
       'A race thought to be extinct: white hair, dark skin, black wings, and a flame on the back. While the flame burns, they are almost invulnerable.',
     advantages: [
-      '+6 Endurance, +2 Strength, +2 Willpower',
+      '+3 Endurance, +2 Strength, +2 Willpower',
+      'Endurance trainable up to 24, Strength up to 22',
       'Back flame: near-invulnerable while lit',
       'Survives any environment',
       'Can cover the wings and flame to pass unnoticed',
@@ -253,7 +267,7 @@ export const RACES_DATA: RaceDef[] = [
       'Vulnerable when the flame goes out',
     ],
     effects: {
-      stats: { endurance: 6, strength: 2, willpower: 2 },
+      stats: { endurance: 3, strength: 2, willpower: 2 },
       reputation: { marines: -30 },
       flags: {
         lunarian_flame: true,

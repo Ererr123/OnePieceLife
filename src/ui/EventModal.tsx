@@ -1,5 +1,6 @@
 import { getContent } from '../content/loader';
-import { checkChance, visibleChoices } from '../engine/life';
+import { checkChance, checkRoll, visibleChoices } from '../engine/life';
+import type { Choice } from '../content/schema';
 import type { GameState } from '../engine/types';
 import { useGame } from '../store/gameStore';
 import { STAT_LABELS } from './labels';
@@ -30,16 +31,23 @@ export function EventModal({ game }: { game: GameState }) {
         {choices.map((c, i) => (
           <button key={i} className="btn w-full text-left" onClick={() => choose(i)}>
             {c.text}
-            {c.check && (
-              <span className="ml-2 text-xs text-ink-soft">
-                ({STAT_LABELS[c.check.stat]} check,{' '}
-                {Math.round(checkChance(game, c.check.stat, c.check.difficulty) * 100)}%)
-              </span>
-            )}
+            {c.check && <CheckTag game={game} check={c.check} />}
           </button>
         ))}
       </div>
     </Shell>
+  );
+}
+
+function CheckTag({ game, check }: { game: GameState; check: NonNullable<Choice['check']> }) {
+  const roll = checkRoll(game, check);
+  const edge =
+    roll.advantage && !roll.disadvantage ? ' · advantage' : roll.disadvantage && !roll.advantage ? ' · disadvantage' : '';
+  return (
+    <span className="ml-2 text-xs text-ink-soft">
+      ({STAT_LABELS[check.stat]} DC {check.dc}
+      {edge}, {Math.round(checkChance(game, check) * 100)}%)
+    </span>
   );
 }
 

@@ -61,7 +61,14 @@ export interface Character {
   region: Region;
   /** Carries the Will of D. (shown as a "D." in the name via displayName). */
   willOfD: boolean;
+  /** Ability scores, 1–30 (see engine/stats.ts). */
   stats: Stats;
+  /** Training progress toward each score's next point. */
+  training: Stats;
+  /** Experience; the level is derived from it (levelForXp). */
+  xp: number;
+  /** Unspent Ability Score Improvement points. */
+  asiPoints: number;
   health: number; // 0–100
   berries: number;
   bounty: number;
@@ -119,7 +126,7 @@ export interface NewLifeInput {
   raceVariant?: string;
   /** Buy the Will of D. (costs WILL_OF_D.cost points). */
   willOfD?: boolean;
-  /** Points allocated on top of base stats. */
+  /** Points added on top of BASE_STAT per score (bought with escalating point-buy costs). */
   allocation: Stats;
   seed: number;
 }

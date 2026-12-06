@@ -6,14 +6,33 @@ import { raceConflict, resolveRace } from '../content/compatibility';
 import type { Choice, GameEvent, Outcome } from '../content/schema';
 import { WILL_OF_D, willOfDConflict } from '../content/willOfD';
 import { checkConditions } from './conditions';
-import { applyEffects, describeEffects, kill, STAT_MAX } from './effects';
+import { applyEffects, describeEffects, kill } from './effects';
+import { pushLog } from './log';
 import { displayName } from './names';
 import { Rng } from './rng';
+import {
+  addTraining,
+  allocationCost,
+  BASE_STAT,
+  CREATION_MAX,
+  gainXp,
+  modifier,
+  rollChance,
+  traitRoll,
+  ADULT_PROGRESS,
+  CHILD_PROGRESS,
+  naturalLimit,
+  nextThreshold,
+  STAT_MAX,
+  XP_PER_ACTION,
+  XP_PER_TRAINING,
+  XP_PER_YEAR,
+  type Roll,
+} from './stats';
 import { DEFAULT_BIRTH_YEAR, DEFAULT_START_AGE } from './timeline';
 import {
   STAT_KEYS,
   type GameState,
-  type LogEntry,
   type MetaState,
   type NewLifeInput,
   type Race,
@@ -21,15 +40,14 @@ import {
   type Stats,
 } from './types';
 
-export const SAVE_VERSION = 5;
+export const SAVE_VERSION = 6;
 export const ACTIONS_PER_YEAR = 3;
 /** Every route starts at START_AGE; a birthplace may override the birth year (see Ohara). */
 export const BIRTH_YEAR = DEFAULT_BIRTH_YEAR;
 export const START_AGE = DEFAULT_START_AGE;
-export const BASE_STAT = 5;
+export { BASE_STAT };
 /** Shared pool for birthplace cost + stat allocation. */
 export const BASE_CREATION_POINTS = 15;
-const MAX_LOG = 400;
 /** Chance a non-story year has a random event at all. */
 const RANDOM_EVENT_CHANCE = 0.75;
 
@@ -80,8 +98,13 @@ export function newLife(input: NewLifeInput, meta: MetaState): GameState {
   const willOfD = input.willOfD ?? false;
   const dConflict = willOfD ? willOfDConflict(raceId) : null;
   if (dConflict) throw new Error(dConflict);
-  if (STAT_KEYS.some((k) => input.allocation[k] < 0)) throw new Error('Negative allocation');
-  const spent = STAT_KEYS.reduce((s, k) => s + input.allocation[k], 0);
+  if (STAT_KEYS.some((k) => !Number.isInteger(input.allocation[k]) || input.allocation[k] < 0)) {
+    throw new Error('Negative allocation');
+  }
+  if (STAT_KEYS.some((k) => BASE_STAT + input.allocation[k] > CREATION_MAX)) {
+    throw new Error(`Scores can only be bought up to ${CREATION_MAX}`);
+  }
+  const spent = allocationCost(input.allocation);
   const budget = pointsForStats(meta, birthplace.id, input.race, willOfD);
   if (budget < 0) {
     throw new Error(`Not enough points for ${birthplace.name} + ${race.name}${willOfD ? ' + Will of D.' : ''}`);
@@ -110,6 +133,9 @@ export function newLife(input: NewLifeInput, meta: MetaState): GameState {
       region: birthplace.region,
       willOfD,
       stats,
+      training: emptyStats(),
+      xp: 0,
+      asiPoints: 0,
       health: 100,
       berries: 0,
       bounty: 0,
@@ -133,7 +159,7 @@ export function newLife(input: NewLifeInput, meta: MetaState): GameState {
   if (willOfD) applyEffects(state, WILL_OF_D.effects);
   const ch = state.character;
   ch.startingBounty = ch.bounty;
-  ch.lifespan = rng.int(65, 85) + Math.floor(ch.stats.endurance / 5);
+  ch.lifespan = rng.int(65, 85) + Math.max(0, modifier(ch.stats.endurance)) * 2;
   state.rngState = rng.state;
   const shownName = displayName(ch.name, ch.willOfD);
   pushLog(state, {
@@ -143,11 +169,6 @@ export function newLife(input: NewLifeInput, meta: MetaState): GameState {
     tone: 'story',
   });
   return state;
-}
-
-function pushLog(state: GameState, entry: Omit<LogEntry, 'year' | 'age'>): void {
-  state.log.push({ year: state.year, age: state.character.age, ...entry });
-  if (state.log.length > MAX_LOG) state.log.splice(0, state.log.length - MAX_LOG);
 }
 
 function isEligible(state: GameState, e: GameEvent): boolean {
@@ -198,6 +219,7 @@ export function ageUp(prev: GameState, content: Content): GameState {
     ch.age += 1;
     state.actionsLeft = ACTIONS_PER_YEAR;
     ch.health = Math.min(100, ch.health + 5);
+    gainXp(state, XP_PER_YEAR);
 
     if (ch.age > ch.lifespan && rng.chance((ch.age - ch.lifespan) * 0.12)) {
       kill(ch, 'Old age');
@@ -220,9 +242,18 @@ export function visibleChoices(state: GameState, event: GameEvent): Choice[] {
   return (event.choices ?? []).filter((c) => checkConditions(state, c.requires));
 }
 
-export function checkChance(state: GameState, stat: StatKey, difficulty: number): number {
-  const p = 0.5 + (state.character.stats[stat] - difficulty) / 40;
-  return Math.min(0.95, Math.max(0.05, p));
+/** The roll for a check: trait flags plus the check's own advantage/disadvantage conditions. */
+export function checkRoll(state: GameState, check: NonNullable<Choice['check']>): Roll {
+  const traits = traitRoll(state.character, check.stat);
+  return {
+    advantage: traits.advantage || (!!check.advantage && checkConditions(state, check.advantage)),
+    disadvantage: traits.disadvantage || (!!check.disadvantage && checkConditions(state, check.disadvantage)),
+  };
+}
+
+/** Chance to pass a check: d20 + modifier vs DC, with advantage/disadvantage. */
+export function checkChance(state: GameState, check: NonNullable<Choice['check']>): number {
+  return rollChance(state.character.stats[check.stat], check.dc, checkRoll(state, check));
 }
 
 export function resolveChoice(prev: GameState, content: Content, choiceIndex: number): GameState {
@@ -243,7 +274,7 @@ export function resolveChoice(prev: GameState, content: Content, choiceIndex: nu
     let outcome: Outcome;
     let tag = '';
     if (choice.check) {
-      const ok = rng.chance(checkChance(state, choice.check.stat, choice.check.difficulty));
+      const ok = rng.chance(checkChance(state, choice.check));
       outcome = ok ? choice.check.success : choice.check.failure;
       tag = ok ? ' [success]' : ' [failure]';
     } else {
@@ -258,6 +289,29 @@ export function resolveChoice(prev: GameState, content: Content, choiceIndex: nu
     state.pendingEvent = null;
     state.rngState = rng.state;
     finalizeDeath(state);
+  });
+}
+
+const STAT_NAMES: Record<StatKey, string> = {
+  strength: 'Strength',
+  agility: 'Agility',
+  endurance: 'Endurance',
+  intellect: 'Intellect',
+  charisma: 'Charisma',
+  willpower: 'Willpower',
+};
+
+/** Spend one Ability Score Improvement point on a score (up to 30). */
+export function spendAsi(prev: GameState, stat: StatKey): GameState {
+  const ch0 = prev.character;
+  if (!ch0.alive || ch0.asiPoints <= 0 || ch0.stats[stat] >= STAT_MAX) return prev;
+  return produce(prev, (state) => {
+    const ch = state.character;
+    ch.asiPoints -= 1;
+    ch.stats[stat] += 1;
+    if (ch.stats[stat] >= STAT_MAX) ch.training[stat] = 0;
+    else ch.training[stat] = Math.min(ch.training[stat], nextThreshold(ch, stat) - 1);
+    pushLog(state, { text: `Ability Score Improvement: ${STAT_NAMES[stat]} rises to ${ch.stats[stat]}.`, tone: 'good' });
   });
 }
 
@@ -304,13 +358,30 @@ export function doAction(prev: GameState, id: ActionId): GameState {
       pushLog(state, { text: `You haul crates at the harbor. (+${pay} ฿)` });
     } else {
       const stat = id.slice('train_'.length) as StatKey;
-      // Diminishing returns as the stat climbs.
-      const current = ch.stats[stat];
-      const base = ch.age < 12 ? rng.int(1, 2) : rng.int(1, 3);
-      const gain = current > 60 ? (rng.chance(0.5) ? 1 : 0) : base;
-      ch.stats[stat] = Math.min(STAT_MAX, current + gain);
-      pushLog(state, { text: `${TRAIN_LABELS[stat]}. (+${gain} ${stat})` });
+      const label = STAT_NAMES[stat];
+      if (ch.stats[stat] >= STAT_MAX) {
+        pushLog(state, { text: `${TRAIN_LABELS[stat]}, but your ${label} is already as high as it can go.` });
+      } else {
+        // Children train slower. Each point costs more progress the higher the
+        // score, and twice as much past the natural limit.
+        const [lo, hi] = ch.age < 12 ? CHILD_PROGRESS : ADULT_PROGRESS;
+        const wasBelowLimit = ch.stats[stat] < naturalLimit(ch, stat);
+        const gained = addTraining(ch, stat, rng.int(lo, hi));
+        const brokeLimit = wasBelowLimit === false || ch.stats[stat] > naturalLimit(ch, stat);
+        pushLog(
+          state,
+          gained > 0
+            ? {
+                text: `${TRAIN_LABELS[stat]}. ${label} rises to ${ch.stats[stat]}!${
+                  brokeLimit ? ' You are pushing past your natural limits.' : ''
+                }`,
+                tone: 'good',
+              }
+            : { text: `${TRAIN_LABELS[stat]}. (${label} ${ch.training[stat]}/${nextThreshold(ch, stat)})` },
+        );
+      }
     }
+    gainXp(state, id.startsWith('train_') ? XP_PER_TRAINING : XP_PER_ACTION);
     state.rngState = rng.state;
   });
 }

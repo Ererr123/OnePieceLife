@@ -178,7 +178,8 @@ describe('saves', () => {
     const rabbit = getRace('mink').variants![0]!;
     expect(migrated.character.raceVariant).toBe(rabbit.id);
     expect(migrated.character.flags.mink_leap).toBe(true);
-    expect(migrated.character.stats.agility).toBe(raw.character.stats.agility + 2);
+    // The rabbit's +1 agility lands on the old 0–100 scale, then v6 rescales it.
+    expect(migrated.character.stats.agility).toBe(Math.round(8 + (raw.character.stats.agility + 1 - 5) / 5));
   });
 
   it('migratePersisted upgrades an old browser save, keeps meta and lastPrestige', () => {
