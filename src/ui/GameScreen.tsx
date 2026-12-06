@@ -91,7 +91,7 @@ export function GameScreen({ game }: { game: GameState }) {
                     {ch.asiPoints > 0 && (
                       <button
                         className="btn px-1.5 py-0 text-xs"
-                        disabled={maxed || !ch.alive}
+                        disabled={maxed || !ch.alive || !!game.pendingEvent}
                         aria-label={`Improve ${STAT_LABELS[k]}`}
                         onClick={() => improve(k)}
                       >

@@ -37,8 +37,8 @@ export function App() {
 
       {loadError && (
         <div role="alert" className="panel border-2 border-blood p-3 text-sm">
-          <strong>Your saved game couldn't be loaded.</strong> {loadError} You can start a new life, or import a
-          backup from the Menu. Playing on will overwrite the unreadable save.
+          <strong>Your saved game couldn't be loaded.</strong> {loadError} Nothing will be saved until you start a
+          new life or import a backup from the Menu. A copy of the unreadable save is kept in your browser.
         </div>
       )}
 

@@ -178,6 +178,14 @@ describe('levels and ASIs', () => {
     expect(s.character.asiPoints).toBe(0);
     expect(spendAsi(s, 'agility')).toBe(s); // none left
   });
+
+  it('ASI points can’t be spent while an event is waiting for a choice', () => {
+    const s = produce(freshLife(), (d) => {
+      d.character.asiPoints = 1;
+      d.pendingEvent = { eventId: 'anything' };
+    });
+    expect(spendAsi(s, 'strength')).toBe(s);
+  });
 });
 
 describe('checks', () => {

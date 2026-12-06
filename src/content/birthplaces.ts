@@ -67,7 +67,7 @@ export const BIRTHPLACES: BirthplaceDef[] = [
     region: 'east_blue',
     cost: 0,
     blurb: `The Town of the Beginning and the End. Roger is executed here in ${ROGER_EXECUTION_YEAR}, the year you are born, and his last words start the Great Pirate Era. The last stop before the Grand Line.`,
-    perks: ['+1 Charisma, +1 Willpower', 'Pirate traffic: +5 pirate rep', 'Close to canon events in East Blue'],
+    perks: ['+1 Charisma, +1 Willpower, +200 ฿', 'Pirate traffic: +5 pirate rep', 'Close to canon events in East Blue'],
     effects: {
       stats: { charisma: 1, willpower: 1 },
       reputation: { pirates: 5 },
@@ -100,7 +100,7 @@ export const BIRTHPLACES: BirthplaceDef[] = [
     perks: [
       'HARD START: grants +4 points',
       '+3 Intellect (medical city), +2,000 ฿',
-      'Born with Amber Lead Syndrome',
+      'Born with Amber Lead Syndrome: -20 health',
       `The city falls in ${FLEVANCE_FALL_YEAR}, when you are ${ageIn(FLEVANCE_FALL_YEAR)}`,
     ],
     effects: {
@@ -135,6 +135,7 @@ export const BIRTHPLACES: BirthplaceDef[] = [
       `Instant ${ROBIN_FIRST_BOUNTY.toLocaleString('en-US')} ฿ bounty, the same as Robin's`,
       '+3 Intellect, +1 Willpower',
       'Hunted by the World Government: -40 marine rep',
+      'Sympathy from the Revolutionaries: +5 revolutionary rep',
     ],
     effects: {
       stats: { intellect: 3, willpower: 1 },
@@ -159,7 +160,7 @@ export const BIRTHPLACES: BirthplaceDef[] = [
     cost: 2,
     blurb: `A desert kingdom ruled by the Nefertari family. Peaceful for now, but in ${ALABASTA_DROUGHT_YEAR} Crocodile's Baroque Works begins stealing its rain.`,
     perks: [
-      '+2 Endurance, +1 Intellect',
+      '+2 Endurance, +1 Intellect, +300 ฿',
       'Desert survival',
       `The drought begins in ${ALABASTA_DROUGHT_YEAR}, when you are ${ageIn(ALABASTA_DROUGHT_YEAR)}`,
     ],
@@ -260,6 +261,7 @@ export const BIRTHPLACES: BirthplaceDef[] = [
       'The Marines answer to you: +40 marine rep',
       'Hated: -30 pirate rep, -50 revolutionary rep',
       'Coddled: -2 Strength, -2 Endurance',
+      'Raised at court: +1 Charisma',
     ],
     nativeRaces: ['celestial_dragon'],
     raceRule: 'Only Celestial Dragons are born into the noble families of the Holy Land.',

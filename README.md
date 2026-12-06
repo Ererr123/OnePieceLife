@@ -24,7 +24,7 @@ Inspired by choice-driven life sims like BitLife and NarutoLife. Runs entirely i
 
 ## Getting started
 
-Requires [Node.js](https://nodejs.org/) 20 or newer.
+Requires [Node.js](https://nodejs.org/) 22.12 or newer.
 
 ```bash
 npm install

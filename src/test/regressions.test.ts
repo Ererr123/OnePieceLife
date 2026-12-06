@@ -182,6 +182,19 @@ describe('saves', () => {
     expect(migrated.character.stats.agility).toBe(Math.round(8 + (raw.character.stats.agility + 1 - 5) / 5));
   });
 
+  it('v3 → v4 doesn’t clamp old 0–100 stats to the new 30 cap before v6 rescales them', () => {
+    const raw = produce(freshLife({ birthplace: 'zou', race: 'mink', raceVariant: 'rabbit' }), (d) => {
+      d.character.stats.agility = 60; // old scale
+      d.character.stats.endurance = 60;
+      delete d.character.flags.mink_leap;
+    });
+    const migrated = migrateGame(asV3(raw))!;
+    // Rabbit: +1 agility, -1 endurance on the old scale, then rescaled.
+    expect(migrated.character.stats.agility).toBe(Math.min(20, Math.round(8 + (61 - 5) / 5)));
+    expect(migrated.character.stats.endurance).toBe(Math.min(20, Math.round(8 + (59 - 5) / 5)));
+    expect(migrated.character.stats.agility).toBeGreaterThan(13);
+  });
+
   it('migratePersisted upgrades an old browser save, keeps meta and lastPrestige', () => {
     const old = { game: asV3(freshLife()), meta: { prestige: 4 }, lastPrestige: 7 };
     const result = migratePersisted(old);

@@ -86,7 +86,7 @@ export function CreationScreen() {
     if (spent > pts({ willOfD: true })) setAlloc(emptyStats());
   };
 
-  // Switching away from the otaku loses its bonus point, so check the budget.
+  // Switching away from Unemployed loses its bonus point, so check the budget.
   const pastLifeAffordable = (id: string) => pts({ pastLife: id }) >= 0;
   const pickPastLife = (id: string) => {
     if (!pastLifeAffordable(id)) return;

@@ -17,10 +17,13 @@ import {
   type GameState,
   type MetaState,
   type Race,
+  type StatKey,
   type Stats,
 } from './types';
 
 const REMOVED_RACES = ['longarm', 'longleg'];
+/** Highest stat on the 0–100 scale used before save v6. */
+const OLD_STAT_MAX = 100;
 
 export interface SaveFile {
   format: 'one-piece-life-save';
@@ -47,6 +50,8 @@ export function migrateGame(game: GameState | null): GameState | null {
   }
   // v4 removed the Longarm/Longleg tribes (→ Human) and added race variants.
   // The default variant's effects are applied so the character really has it.
+  // Stats are still on the old 0–100 scale here (v6 rescales them), so the
+  // stat deltas are added within that range: applyEffects would clamp to 30.
   if (g.version < 4) {
     g = produce(g, (d) => {
       const oldRace = d.character.race as string;
@@ -54,7 +59,14 @@ export function migrateGame(game: GameState | null): GameState | null {
       const variant = getVariant(race);
       d.character.race = race;
       d.character.raceVariant = variant?.id ?? null;
-      applyEffects(d, variant?.effects);
+      if (variant) {
+        const { stats, ...rest } = variant.effects;
+        for (const [k, delta] of Object.entries(stats ?? {})) {
+          const key = k as StatKey;
+          d.character.stats[key] = Math.min(OLD_STAT_MAX, Math.max(0, d.character.stats[key] + delta));
+        }
+        applyEffects(d, rest);
+      }
       d.version = 4;
     });
   }

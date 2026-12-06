@@ -42,11 +42,31 @@ interface Store {
   hardReset: () => void;
 }
 
+const SAVE_KEY = 'one-piece-life';
+/** Where an unreadable save is copied before anything can replace it. */
+export const BACKUP_KEY = `${SAVE_KEY}:unreadable-backup`;
+
+/**
+ * IndexedDB storage that refuses to write while the stored save couldn't be
+ * read. Zustand's persist writes on every setState, including the one that
+ * reports the load error, so without this guard the unreadable save would be
+ * replaced by an empty game before the player could export or recover it.
+ */
 const idbStorage: StateStorage = {
   getItem: async (name) => (await get<string>(name)) ?? null,
-  setItem: (name, value) => set(name, value),
+  setItem: (name, value) => (useGame.getState().loadError ? undefined : set(name, value)),
   removeItem: (name) => del(name),
 };
+
+/** Copies the raw stored save aside so it survives the player starting over. */
+async function backUpUnreadableSave(): Promise<void> {
+  try {
+    const raw = await get<string>(SAVE_KEY);
+    if (raw !== undefined) await set(BACKUP_KEY, raw);
+  } catch {
+    // IndexedDB itself is unavailable; there's nothing to back up.
+  }
+}
 
 export const useGame = create<Store>()(
   persist(
@@ -81,8 +101,10 @@ export const useGame = create<Store>()(
         ready: false,
         loadError: null,
 
+        // Starting a life, importing or resetting is the player choosing to
+        // move on from an unreadable save, so saving is switched back on.
         startLife: (input) =>
-          setState({ game: newLife(input, getState().meta), lastPrestige: null }),
+          setState({ game: newLife(input, getState().meta), lastPrestige: null, loadError: null }),
         ageUp: () => {
           const g = getState().game;
           if (g) commit(ageUp(g, getContent()));
@@ -113,18 +135,25 @@ export const useGame = create<Store>()(
           const { game, meta } = importSave(json);
           setState({ game, meta, lastPrestige: null, toasts: [], loadError: null });
         },
-        hardReset: () => setState({ game: null, meta: INITIAL_META, lastPrestige: null, toasts: [] }),
+        hardReset: () =>
+          setState({ game: null, meta: INITIAL_META, lastPrestige: null, toasts: [], loadError: null }),
       };
     },
     {
-      name: 'one-piece-life',
+      name: SAVE_KEY,
       version: SAVE_VERSION,
       storage: createJSONStorage(() => idbStorage),
       partialize: (s) => ({ game: s.game, meta: s.meta, lastPrestige: s.lastPrestige }),
+      // Only called when the stored version differs from SAVE_VERSION...
       migrate: (persisted) => migratePersisted(persisted) as Store,
+      // ...so saves already at the current version are validated here. A
+      // damaged save then shows the load-error banner instead of crashing.
+      merge: (persisted, current) =>
+        persisted === undefined ? current : { ...current, ...migratePersisted(persisted) },
       // Runs after loading whether it succeeded or failed, so the UI never
       // hangs on "Loading save…" (e.g. IndexedDB blocked in an iframe).
       onRehydrateStorage: () => (_state, error) => {
+        if (error) void backUpUnreadableSave();
         useGame.setState({
           ready: true,
           loadError: error ? (error instanceof Error ? error.message : String(error)) : null,

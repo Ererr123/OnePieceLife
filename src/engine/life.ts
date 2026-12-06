@@ -227,7 +227,7 @@ function finalizeDeath(state: GameState): void {
   if (ch.alive && ch.health <= 0) kill(ch, 'Succumbed to your wounds');
   if (!ch.alive) {
     state.pendingEvent = null;
-    pushLog(state, { text: `${ch.name} has died. Cause: ${ch.causeOfDeath}.`, tone: 'bad' });
+    pushLog(state, { text: `${displayName(ch.name, ch.willOfD)} has died. Cause: ${ch.causeOfDeath}.`, tone: 'bad' });
   }
 }
 
@@ -375,7 +375,9 @@ export function eatHeldFruit(prev: GameState, index: number): GameState {
 /** Spend one Ability Score Improvement point on a score (up to 30). */
 export function spendAsi(prev: GameState, stat: StatKey): GameState {
   const ch0 = prev.character;
-  if (!ch0.alive || ch0.asiPoints <= 0 || ch0.stats[stat] >= STAT_MAX) return prev;
+  // Blocked mid-event, like every other action: raising a score could change
+  // a check's odds or which choices are shown after the player has seen them.
+  if (!ch0.alive || prev.pendingEvent || ch0.asiPoints <= 0 || ch0.stats[stat] >= STAT_MAX) return prev;
   return produce(prev, (state) => {
     const ch = state.character;
     ch.asiPoints -= 1;
