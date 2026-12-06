@@ -1,6 +1,7 @@
 import { parse } from 'yaml';
 import { BIRTHPLACES_BY_ID } from './birthplaces';
 import { DEVIL_FRUITS_BY_ID } from './devilFruits';
+import { PAST_LIVES_BY_ID } from './pastLives';
 import { eventFileSchema, type Effects, type GameEvent } from './schema';
 
 export interface Content {
@@ -33,6 +34,11 @@ export function buildContent(files: Record<string, string>): Content {
       for (const id of conds.flatMap((c) => c?.birthplace ?? [])) {
         if (!BIRTHPLACES_BY_ID.has(id)) {
           throw new Error(`Unknown birthplace "${id}" in event "${event.id}" (${file})`);
+        }
+      }
+      for (const id of conds.flatMap((c) => c?.pastLife ?? [])) {
+        if (!PAST_LIVES_BY_ID.has(id)) {
+          throw new Error(`Unknown past life "${id}" in event "${event.id}" (${file})`);
         }
       }
       const effects: (Effects | undefined)[] = [

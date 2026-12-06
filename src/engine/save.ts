@@ -1,6 +1,7 @@
 import { produce } from 'immer';
 import { z } from 'zod';
 import { BIRTHPLACES_BY_ID } from '../content/birthplaces';
+import { DEFAULT_PAST_LIFE, getPastLife, PAST_LIVES_BY_ID } from '../content/pastLives';
 import { getVariant } from '../content/races';
 import { applyEffects } from './effects';
 import { ACTIONS_PER_YEAR, SAVE_VERSION } from './life';
@@ -82,6 +83,15 @@ export function migrateGame(game: GameState | null): GameState | null {
   if (g.version < 7) {
     g = { ...g, version: 7, character: { ...g.character, heldFruits: [] } };
   }
+  // v8 added past lives. Older characters become office workers (the
+  // default), with the past life's bonus.
+  if (g.version < 8) {
+    g = produce(g, (d) => {
+      d.character.pastLife = DEFAULT_PAST_LIFE;
+      applyEffects(d, getPastLife(DEFAULT_PAST_LIFE).effects);
+      d.version = 8;
+    });
+  }
   if (g.version > SAVE_VERSION) {
     throw new Error(`Save is from a newer version (${g.version}) of the game.`);
   }
@@ -118,6 +128,7 @@ const gameSchema = z.looseObject({
     birthplace: z.string().refine((id) => BIRTHPLACES_BY_ID.has(id), 'unknown birthplace'),
     region: z.enum(REGIONS),
     willOfD: z.boolean(),
+    pastLife: z.string().refine((id) => PAST_LIVES_BY_ID.has(id), 'unknown past life'),
     stats: statsSchema,
     training: statsSchema,
     xp: num.nonnegative(),

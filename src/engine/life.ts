@@ -5,6 +5,7 @@ import { getRace, getVariant } from '../content/races';
 import { raceConflict, resolveRace } from '../content/compatibility';
 import type { Choice, GameEvent, Outcome } from '../content/schema';
 import { fruitName, fruitValue, getDevilFruit } from '../content/devilFruits';
+import { DEFAULT_PAST_LIFE, getPastLife } from '../content/pastLives';
 import { WILL_OF_D, willOfDConflict } from '../content/willOfD';
 import { checkConditions } from './conditions';
 import { applyEffects, describeEffects, eatFruit, kill } from './effects';
@@ -41,19 +42,21 @@ import {
   type Stats,
 } from './types';
 
-export const SAVE_VERSION = 7;
+export const SAVE_VERSION = 8;
 export const ACTIONS_PER_YEAR = 3;
 /** Every route starts at START_AGE; a birthplace may override the birth year (see Ohara). */
 export const BIRTH_YEAR = DEFAULT_BIRTH_YEAR;
 export const START_AGE = DEFAULT_START_AGE;
 export { BASE_STAT };
 /** Shared pool for birthplace cost + stat allocation. */
-export const BASE_CREATION_POINTS = 15;
+export const BASE_CREATION_POINTS = 20;
+/** Most extra creation points prestige can add (1 per 5 prestige earned). */
+export const MAX_PRESTIGE_POINTS = 15;
 /** Chance a non-story year has a random event at all. */
 const RANDOM_EVENT_CHANCE = 0.75;
 
 export function creationPoints(meta: MetaState): number {
-  return BASE_CREATION_POINTS + Math.min(30, Math.floor(meta.totalPrestigeEarned / 5));
+  return BASE_CREATION_POINTS + Math.min(MAX_PRESTIGE_POINTS, Math.floor(meta.totalPrestigeEarned / 5));
 }
 
 export function emptyStats(value = 0): Stats {
@@ -70,23 +73,23 @@ export function raceCost(birthplaceId: string, chosen: Race): number {
   return getBirthplace(birthplaceId).nativeRaces ? 0 : (getRace(chosen).cost ?? 0);
 }
 
+/** The character-creation choices that cost points. */
+export type CreationPicks = Pick<NewLifeInput, 'birthplace'> &
+  Partial<Pick<NewLifeInput, 'race' | 'willOfD' | 'devilFruit' | 'pastLife'>>;
+
 /**
  * Points left for stats after birthplace, race, the Will of D. and a devil
- * fruit. (A negative birthplace cost grants points.)
+ * fruit, plus any past-life bonus. (Negative costs grant points.)
  */
-export function pointsForStats(
-  meta: MetaState,
-  birthplaceId: string,
-  race: Race = 'human',
-  willOfD = false,
-  devilFruit: string | null = null,
-): number {
+export function pointsForStats(meta: MetaState, picks: CreationPicks): number {
+  const { birthplace, race = 'human', willOfD = false, devilFruit = null } = picks;
   return (
     creationPoints(meta) -
-    getBirthplace(birthplaceId).cost -
-    raceCost(birthplaceId, race) -
+    getBirthplace(birthplace).cost -
+    raceCost(birthplace, race) -
     (willOfD ? WILL_OF_D.cost : 0) -
-    (devilFruit ? getDevilFruit(devilFruit).cost : 0)
+    (devilFruit ? getDevilFruit(devilFruit).cost : 0) +
+    (getPastLife(picks.pastLife ?? DEFAULT_PAST_LIFE).bonusPoints ?? 0)
   );
 }
 
@@ -107,9 +110,16 @@ export function newLife(input: NewLifeInput, meta: MetaState): GameState {
   if (STAT_KEYS.some((k) => BASE_STAT + input.allocation[k] > CREATION_MAX)) {
     throw new Error(`Scores can only be bought up to ${CREATION_MAX}`);
   }
+  const pastLife = getPastLife(input.pastLife ?? DEFAULT_PAST_LIFE);
   const spent = allocationCost(input.allocation);
   const fruit = input.devilFruit ? getDevilFruit(input.devilFruit) : null;
-  const budget = pointsForStats(meta, birthplace.id, input.race, willOfD, fruit?.id ?? null);
+  const budget = pointsForStats(meta, {
+    birthplace: birthplace.id,
+    race: input.race,
+    willOfD,
+    devilFruit: fruit?.id ?? null,
+    pastLife: pastLife.id,
+  });
   if (budget < 0) {
     const extras = [willOfD && 'Will of D.', fruit?.name].filter(Boolean).join(' + ');
     throw new Error(`Not enough points for ${birthplace.name} + ${race.name}${extras ? ` + ${extras}` : ''}`);
@@ -137,6 +147,7 @@ export function newLife(input: NewLifeInput, meta: MetaState): GameState {
       birthplace: birthplace.id,
       region: birthplace.region,
       willOfD,
+      pastLife: pastLife.id,
       stats,
       training: emptyStats(),
       xp: 0,
@@ -162,6 +173,7 @@ export function newLife(input: NewLifeInput, meta: MetaState): GameState {
   applyEffects(state, race.effects);
   applyEffects(state, variant?.effects);
   applyEffects(state, birthplace.effects);
+  applyEffects(state, pastLife.effects);
   if (willOfD) applyEffects(state, WILL_OF_D.effects);
   // Marked so the "eat a Devil Fruit" achievement still has to be earned in play.
   if (fruit) applyEffects(state, { devilFruit: fruit.id, flags: { fruit_from_creation: true } });
@@ -174,6 +186,10 @@ export function newLife(input: NewLifeInput, meta: MetaState): GameState {
     text:
       birthplace.intro?.(shownName) ??
       `Year ${year}, ${birthplace.name}. At ${startAge} years old, ${shownName} wakes from a fever with memories of another life, and of a story about a boy in a straw hat. The Great Pirate Era has begun. You know how it unfolds... for now.`,
+    tone: 'story',
+  });
+  pushLog(state, {
+    text: `In your last life you were ${pastLife.roleByGender?.[ch.gender] ?? pastLife.role}. ${pastLife.recollection} You remember the whole story, right up to the last chapter you read before you died. You have no family in this world. Whoever you become, you choose it yourself.`,
     tone: 'story',
   });
   if (fruit) {

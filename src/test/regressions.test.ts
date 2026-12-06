@@ -23,7 +23,7 @@ describe('soft-locks', () => {
     const content = getContent();
     for (const b of BIRTHPLACES) {
       for (const race of compatibleRaces(b.id)) {
-        if (pointsForStats(INITIAL_META, b.id, race) < 0) continue; // unaffordable at base budget
+        if (pointsForStats(INITIAL_META, { birthplace: b.id, race }) < 0) continue; // unaffordable at base budget
         for (const gender of GENDERS) {
           for (const seed of [1, 2]) {
             expect(() => playLife(content, seed, 150, { birthplace: b.id, race, gender }), `${b.id}/${race}/${gender}`).not.toThrow();

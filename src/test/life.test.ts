@@ -27,7 +27,7 @@ describe('newLife', () => {
     expect(s.character.stats.strength).toBe(BASE_STAT + 4);
     expect(s.character.stats.agility).toBe(BASE_STAT);
     expect(s.actionsLeft).toBe(ACTIONS_PER_YEAR);
-    expect(s.log).toHaveLength(1);
+    expect(s.log).toHaveLength(2); // waking up, then your past life
   });
 
   it('enforces the creation point budget', () => {

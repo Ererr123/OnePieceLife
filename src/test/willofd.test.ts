@@ -44,8 +44,8 @@ describe('Will of D. data', () => {
 
 describe('buying the Will of D.', () => {
   it('costs its points from the stat budget', () => {
-    expect(pointsForStats(INITIAL_META, 'loguetown', 'human', true)).toBe(
-      pointsForStats(INITIAL_META, 'loguetown', 'human') - WILL_OF_D.cost,
+    expect(pointsForStats(INITIAL_META, { birthplace: 'loguetown', race: 'human', willOfD: true })).toBe(
+      pointsForStats(INITIAL_META, { birthplace: 'loguetown', race: 'human' }) - WILL_OF_D.cost,
     );
   });
 
@@ -73,16 +73,17 @@ describe('buying the Will of D.', () => {
   });
 
   it('rejects overspending once the Will is paid for', () => {
-    expect(pointsForStats(INITIAL_META, 'loguetown', 'human', true)).toBe(10);
-    const alloc = { ...emptyStats(), strength: 7, agility: 1 }; // 9 + 1 points
+    expect(pointsForStats(INITIAL_META, { birthplace: 'loguetown', race: 'human', willOfD: true })).toBe(15);
+    const alloc = { ...emptyStats(), strength: 7, agility: 4, endurance: 2 }; // 9 + 4 + 2 points
     expect(() => newLife(lifeInput({ willOfD: true, allocation: alloc }), INITIAL_META)).not.toThrow();
-    const over = { ...alloc, agility: 2 };
+    const over = { ...alloc, endurance: 3 };
     expect(() => newLife(lifeInput({ willOfD: true, allocation: over }), INITIAL_META)).toThrow(/Too many/);
   });
 
-  it('rejects birthplaces it makes unaffordable', () => {
-    // Ohara costs the whole base pool, so the Will can't be added on top.
-    expect(() => newLife(lifeInput({ birthplace: 'ohara', willOfD: true }), INITIAL_META)).toThrow(/Will of D/);
+  it('rejects combinations it makes unaffordable', () => {
+    // Ohara (15) + the Will (5) uses the whole base pool: nothing left for stats or a fruit.
+    expect(pointsForStats(INITIAL_META, { birthplace: 'ohara', willOfD: true })).toBe(0);
+    expect(() => newLife(lifeInput({ birthplace: 'ohara', willOfD: true, devilFruit: 'bari_bari' }), INITIAL_META)).toThrow(/Will of D/);
   });
 
   it('refuses Celestial Dragons', () => {

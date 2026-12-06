@@ -13,7 +13,15 @@ export function fixtureContent(events: unknown[]): Content {
 export const EMPTY_CONTENT = fixtureContent([]);
 
 export function lifeInput(over: Partial<NewLifeInput> = {}): NewLifeInput {
-  return { name: 'Tester', gender: 'male', birthplace: 'loguetown', race: 'human', allocation: emptyStats(), seed: 1, ...over };
+  return {
+    name: 'Tester',
+    gender: 'male',
+    birthplace: 'loguetown',
+    race: 'human',
+    allocation: emptyStats(),
+    seed: 1,
+    ...over,
+  };
 }
 
 export function freshLife(over: Partial<NewLifeInput> = {}): GameState {

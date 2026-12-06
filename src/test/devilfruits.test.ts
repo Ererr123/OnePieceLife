@@ -6,7 +6,7 @@ import { DEVIL_FRUITS, FRUIT_TYPES, FRUIT_VALUES, fruitName, fruitValue, getDevi
 import { effectsSchema } from '../content/schema';
 import { checkConditions } from '../engine/conditions';
 import { applyEffects, describeEffects } from '../engine/effects';
-import { eatHeldFruit, newLife, pointsForStats, sellFruit } from '../engine/life';
+import { BASE_CREATION_POINTS, eatHeldFruit, newLife, pointsForStats, sellFruit } from '../engine/life';
 import { migrateGame } from '../engine/save';
 import { INITIAL_META, newAchievements } from '../engine/meta';
 import { naturalLimit } from '../engine/stats';
@@ -68,7 +68,7 @@ describe('devil fruit data', () => {
 describe('starting with a fruit', () => {
   it('costs creation points', () => {
     for (const f of DEVIL_FRUITS) {
-      expect(pointsForStats(INITIAL_META, 'loguetown', 'human', false, f.id)).toBe(15 - f.cost);
+      expect(pointsForStats(INITIAL_META, { birthplace: 'loguetown', race: 'human', devilFruit: f.id })).toBe(BASE_CREATION_POINTS - f.cost);
     }
   });
 
@@ -103,17 +103,20 @@ describe('starting with a fruit', () => {
 
   it('rejects unknown fruits and unaffordable combinations', () => {
     expect(() => freshLife({ devilFruit: 'gomu_gomu' })).toThrow(/Unknown devil fruit/);
-    // 15 points: the Will of D. (5) + a Mythical Zoan (12) is too much.
-    expect(() => freshLife({ willOfD: true, devilFruit: 'kyubi' })).toThrow(/Not enough points.*Will of D.*Kyubi/);
-    expect(() => newLife(lifeInput({ willOfD: true, devilFruit: 'kyubi' }), RICH)).not.toThrow();
+    // 20 points: Ohara (15) + the Will of D. (5) + a Mythical Zoan (12) is far too much.
+    const greedy = { birthplace: 'ohara', willOfD: true, devilFruit: 'kyubi' };
+    expect(() => freshLife(greedy)).toThrow(/Not enough points.*Will of D.*Kyubi/);
+    expect(() => newLife(lifeInput(greedy), RICH)).not.toThrow();
+    // ...but the Will plus a Mythical Zoan fits a first life, with 3 points to spare.
+    expect(pointsForStats(INITIAL_META, { birthplace: 'loguetown', willOfD: true, devilFruit: 'kyubi' })).toBe(3);
   });
 
   it('counts against the stat budget', () => {
-    const budget = pointsForStats(INITIAL_META, 'loguetown', 'human', false, 'bari_bari'); // 10
-    expect(budget).toBe(10);
-    const ok = { strength: 7, agility: 1, endurance: 0, intellect: 0, charisma: 0, willpower: 0 }; // 9 + 1
+    const budget = pointsForStats(INITIAL_META, { birthplace: 'loguetown', race: 'human', devilFruit: 'bari_bari' });
+    expect(budget).toBe(15);
+    const ok = { strength: 7, agility: 4, endurance: 2, intellect: 0, charisma: 0, willpower: 0 }; // 9 + 4 + 2
     expect(() => freshLife({ devilFruit: 'bari_bari', allocation: ok })).not.toThrow();
-    expect(() => freshLife({ devilFruit: 'bari_bari', allocation: { ...ok, agility: 2 } })).toThrow(/Too many/);
+    expect(() => freshLife({ devilFruit: 'bari_bari', allocation: { ...ok, endurance: 3 } })).toThrow(/Too many/);
   });
 
   it('Zoan fruits raise natural limits', () => {
@@ -126,10 +129,13 @@ describe('starting with a fruit', () => {
     expect(freshLife({ devilFruit: 'un_un' }).character.flags.advantage_charisma).toBe(true);
   });
 
-  it('works with every birthplace, race and fruit', () => {
+  it('works with every affordable birthplace, race and fruit (at the prestige cap)', () => {
+    // Even maxed prestige can't buy everything: Ohara + Lunarian + a Mythical Zoan is 39 of 35.
+    expect(pointsForStats(RICH, { birthplace: 'ohara', race: 'lunarian', devilFruit: 'kyubi' })).toBeLessThan(0);
     for (const b of BIRTHPLACES) {
       for (const race of compatibleRaces(b.id)) {
         for (const f of DEVIL_FRUITS) {
+          if (pointsForStats(RICH, { birthplace: b.id, race, devilFruit: f.id }) < 0) continue;
           const s = newLife(lifeInput({ birthplace: b.id, race, devilFruit: f.id }), RICH);
           expect(s.character.devilFruit, `${b.id}/${race}/${f.id}`).toBe(f.id);
         }

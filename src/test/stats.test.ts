@@ -57,9 +57,9 @@ describe('ability scores', () => {
     expect(() => freshLife({ allocation: alloc({ strength: 1.5 }) })).toThrow();
   });
 
-  it('a 15 is affordable on the base pool from any 0-cost birthplace', () => {
-    expect(() => freshLife({ allocation: alloc({ strength: 7, agility: 4, endurance: 2 }) })).not.toThrow();
-    expect(() => freshLife({ allocation: alloc({ strength: 7, agility: 4, endurance: 3 }) })).toThrow(/Too many/);
+  it('two 15s and a 10 fit the base pool at a 0-cost birthplace', () => {
+    expect(() => freshLife({ allocation: alloc({ strength: 7, agility: 7, endurance: 2 }) })).not.toThrow();
+    expect(() => freshLife({ allocation: alloc({ strength: 7, agility: 7, endurance: 3 }) })).toThrow(/Too many/);
   });
 
   it('effects clamp to 1–30', () => {
@@ -280,7 +280,7 @@ describe('save migration v5 → v6', () => {
     const old = { strength: 5, agility: 30, endurance: 60, intellect: 100, charisma: 0, willpower: 12 };
     const g = migrateGame(v5(old, 22))!;
     expect(g.version).toBe(SAVE_VERSION);
-    expect(g.character.stats).toEqual({ strength: 8, agility: 13, endurance: 19, intellect: 20, charisma: 7, willpower: 9 });
+    expect(g.character.stats).toEqual({ strength: 8, agility: 13, endurance: 19, intellect: 20, charisma: 7, willpower: 10 }); // +1 from the default past life (v8)
     expect(g.character.training).toEqual(alloc());
     expect(levelForXp(g.character.xp)).toBe(5);
     expect(g.character.asiPoints).toBe(2);

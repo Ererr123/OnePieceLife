@@ -37,12 +37,12 @@ describe('birthplace data', () => {
     expect(() => effectsSchema.parse(b.effects)).not.toThrow();
     expect(REGIONS).toContain(b.region);
     expect(b.perks.length).toBeGreaterThan(0);
-    expect(pointsForStats(INITIAL_META, b.id)).toBeGreaterThanOrEqual(0);
+    expect(pointsForStats(INITIAL_META, { birthplace: b.id })).toBeGreaterThanOrEqual(0);
   });
 
   it('matches the designed costs', () => {
     const cost = (id: string) => getBirthplace(id).cost;
-    expect(BASE_CREATION_POINTS).toBe(15);
+    expect(BASE_CREATION_POINTS).toBe(20);
     expect(cost('loguetown')).toBe(0);
     expect(cost('skypiea')).toBe(6);
     expect(cost('amazon_lily')).toBe(6);
@@ -60,25 +60,24 @@ describe('birthplace data', () => {
 
 describe('point budget', () => {
   it('a paid birthplace reduces stat points', () => {
-    expect(pointsForStats(INITIAL_META, 'mary_geoise')).toBe(3);
-    expect(() => freshLife({ birthplace: 'mary_geoise', allocation: statsWith('charisma', 3) })).not.toThrow();
-    expect(() => freshLife({ birthplace: 'mary_geoise', allocation: statsWith('charisma', 4) })).toThrow(
-      /Too many/,
-    );
+    expect(pointsForStats(INITIAL_META, { birthplace: 'mary_geoise' })).toBe(8);
+    const eight = { ...emptyStats(), charisma: 6, strength: 1 }; // 7 + 1 points
+    expect(() => freshLife({ birthplace: 'mary_geoise', allocation: eight })).not.toThrow();
+    expect(() => freshLife({ birthplace: 'mary_geoise', allocation: { ...eight, strength: 2 } })).toThrow(/Too many/);
   });
 
   it('a hard-start birthplace grants extra points', () => {
-    expect(pointsForStats(INITIAL_META, 'dressrosa')).toBe(18);
-    // Two scores bought to 15 cost 9 points each.
-    const full = { ...emptyStats(), strength: 7, agility: 7 };
+    expect(pointsForStats(INITIAL_META, { birthplace: 'dressrosa' })).toBe(23);
+    // Two scores bought to 15 cost 9 points each, and a 13 costs 5.
+    const full = { ...emptyStats(), strength: 7, agility: 7, intellect: 5 };
     expect(() => freshLife({ birthplace: 'dressrosa', allocation: full })).not.toThrow();
     expect(() => freshLife({ birthplace: 'dressrosa', allocation: { ...full, charisma: 1 } })).toThrow(/Too many/);
   });
 
   it('prestige bonus points stack with the birthplace budget', () => {
     const meta = { ...INITIAL_META, totalPrestigeEarned: 25 };
-    expect(pointsForStats(meta, 'skypiea')).toBe(creationPoints(meta) - 6);
-    expect(pointsForStats(meta, 'skypiea')).toBe(14);
+    expect(pointsForStats(meta, { birthplace: 'skypiea' })).toBe(creationPoints(meta) - 6);
+    expect(pointsForStats(meta, { birthplace: 'skypiea' })).toBe(19);
   });
 
   it('rejects negative allocations used to farm points', () => {
@@ -128,7 +127,7 @@ describe('forced traits', () => {
 
 describe('birthplace effects', () => {
   it('applies stat bonuses on top of base + allocation', () => {
-    const s = freshLife({ birthplace: 'amazon_lily', allocation: statsWith('strength', 2) });
+    const s = freshLife({ birthplace: 'amazon_lily', pastLife: 'unemployed', allocation: statsWith('strength', 2) });
     expect(s.character.stats.strength).toBe(BASE_STAT + 2 + 2);
     expect(s.character.stats.willpower).toBe(BASE_STAT + 3);
   });
@@ -187,10 +186,11 @@ describe('event conditions on birthplace', () => {
 describe('Ohara route', () => {
   const ohara = () => freshLife({ birthplace: 'ohara' });
 
-  it('costs 15, the whole base budget, leaving 0 stat points', () => {
+  it('costs 15, leaving 5 stat points', () => {
     expect(getBirthplace('ohara').cost).toBe(15);
-    expect(pointsForStats(INITIAL_META, 'ohara')).toBe(0);
-    expect(() => freshLife({ birthplace: 'ohara', allocation: statsWith('intellect', 1) })).toThrow(/Too many/);
+    expect(pointsForStats(INITIAL_META, { birthplace: 'ohara' })).toBe(5);
+    expect(() => freshLife({ birthplace: 'ohara', allocation: statsWith('intellect', 5) })).not.toThrow();
+    expect(() => freshLife({ birthplace: 'ohara', allocation: statsWith('intellect', 6) })).toThrow(/Too many/);
   });
 
   it('starts at the same age as every other route', () => {

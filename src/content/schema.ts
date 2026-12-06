@@ -25,6 +25,8 @@ export const conditionsSchema = z
     worldFlags: z.record(z.string(), flagValue).optional(),
     notWorldFlags: z.array(z.string()).optional(),
     hasDevilFruit: z.boolean().optional(),
+    /** Past-life ids (content/pastLives.ts). */
+    pastLife: z.array(z.string()).optional(),
     /** Whether you carry any uneaten fruit. */
     holdsFruit: z.boolean().optional(),
     /** Fruit ids from content/devilFruits.ts. */

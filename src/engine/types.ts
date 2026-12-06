@@ -61,6 +61,8 @@ export interface Character {
   region: Region;
   /** Carries the Will of D. (shown as a "D." in the name via displayName). */
   willOfD: boolean;
+  /** Who you were before you died (content/pastLives.ts). */
+  pastLife: string;
   /** Ability scores, 1–30 (see engine/stats.ts). */
   stats: Stats;
   /** Training progress toward each score's next point. */
@@ -128,6 +130,8 @@ export interface NewLifeInput {
   raceVariant?: string;
   /** Buy the Will of D. (costs WILL_OF_D.cost points). */
   willOfD?: boolean;
+  /** Your past life (defaults to office worker). */
+  pastLife?: string;
   /** Start with this devil fruit (an id from content/devilFruits.ts), bought with points. */
   devilFruit?: string | null;
   /** Points added on top of BASE_STAT per score (bought with escalating point-buy costs). */

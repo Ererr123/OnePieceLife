@@ -23,6 +23,7 @@ export function checkConditions(state: GameState, c: Conditions | undefined): bo
   if (!inRange(ch.bounty, c.bounty)) return false;
   if (!inRange(ch.berries, c.berries)) return false;
   if (c.hasDevilFruit !== undefined && (ch.devilFruit !== null) !== c.hasDevilFruit) return false;
+  if (c.pastLife && !c.pastLife.includes(ch.pastLife)) return false;
   if (c.holdsFruit !== undefined && ch.heldFruits.length > 0 !== c.holdsFruit) return false;
   if (c.devilFruit && (ch.devilFruit === null || !c.devilFruit.includes(ch.devilFruit))) return false;
   if (c.fruitType) {

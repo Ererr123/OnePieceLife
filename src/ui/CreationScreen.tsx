@@ -4,7 +4,15 @@ import { getRace, getVariant, RACES_DATA } from '../content/races';
 import { fallbackRace, raceConflict, resolveRace } from '../content/compatibility';
 import { WILL_OF_D, willOfDConflict } from '../content/willOfD';
 import { DEVIL_FRUITS, FRUIT_CURSE_TEXT, FRUIT_TYPE_LABELS, getDevilFruit } from '../content/devilFruits';
-import { BASE_STAT, creationPoints, emptyStats, pointsForStats, raceCost } from '../engine/life';
+import {
+  BASE_STAT,
+  creationPoints,
+  emptyStats,
+  pointsForStats,
+  raceCost,
+  type CreationPicks,
+} from '../engine/life';
+import { DEFAULT_PAST_LIFE, getPastLife, PAST_LIVES } from '../content/pastLives';
 import { displayName } from '../engine/names';
 import { allocationCost, CREATION_MAX, formatModifier, nextPointCost } from '../engine/stats';
 import { randomSeed } from '../engine/rng';
@@ -27,13 +35,25 @@ export function CreationScreen() {
   const [willOfD, setWillOfD] = useState(false);
   const [fruitId, setFruitId] = useState<string | null>(null);
   const fruit = fruitId ? getDevilFruit(fruitId) : null;
+  const [pastLifeId, setPastLifeId] = useState(DEFAULT_PAST_LIFE);
+  const pastLife = getPastLife(pastLifeId);
+  /** Points left with the current picks, optionally swapping some of them. */
+  const pts = (over: Partial<CreationPicks>) =>
+    pointsForStats(meta, {
+      birthplace: birthplaceId,
+      race: chosenRace,
+      willOfD,
+      devilFruit: fruitId,
+      pastLife: pastLifeId,
+      ...over,
+    });
 
   const birthplace = getBirthplace(birthplaceId);
   const raceId = resolveRace(birthplaceId, chosenRace);
   const race = getRace(raceId);
   const variant = getVariant(raceId, variants[raceId]);
   const total = creationPoints(meta);
-  const budget = pointsForStats(meta, birthplaceId, chosenRace, willOfD, fruitId);
+  const budget = pts({});
   const spent = allocationCost(alloc);
   const left = budget - spent;
   const effectiveGender = birthplace.forcedGender ?? gender;
@@ -41,7 +61,8 @@ export function CreationScreen() {
   const statBonus = (k: StatKey) =>
     (race.effects.stats?.[k] ?? 0) + (variant?.effects.stats?.[k] ?? 0) + (birthplace.effects.stats?.[k] ?? 0) +
     (willOfD ? (WILL_OF_D.effects.stats?.[k] ?? 0) : 0) +
-    (fruit?.effects.stats?.[k] ?? 0);
+    (fruit?.effects.stats?.[k] ?? 0) +
+    (pastLife.effects.stats?.[k] ?? 0);
 
   /** Apply a birthplace/race change, refunding stats if the new budget can't cover them. */
   const choose = (nextBirthplace: string, nextRace: Race) => {
@@ -49,7 +70,7 @@ export function CreationScreen() {
     setBirthplaceId(nextBirthplace);
     setChosenRace(nextRace);
     setWillOfD(keepD);
-    if (spent > pointsForStats(meta, nextBirthplace, nextRace, keepD, fruitId)) setAlloc(emptyStats());
+    if (spent > pts({ birthplace: nextBirthplace, race: nextRace, willOfD: keepD })) setAlloc(emptyStats());
   };
 
   /** Whether the Will of D. survives a move to this birthplace + race. */
@@ -57,19 +78,27 @@ export function CreationScreen() {
     willOfD && !willOfDConflict(resolveRace(nextBirthplace, nextRace));
 
   const dConflict = willOfDConflict(raceId);
-  const dAffordable = pointsForStats(meta, birthplaceId, chosenRace, true, fruitId) >= 0;
+  const dAffordable = pts({ willOfD: true }) >= 0;
   const toggleWillOfD = () => {
     if (willOfD) return setWillOfD(false);
     if (dConflict || !dAffordable) return;
     setWillOfD(true);
-    if (spent > pointsForStats(meta, birthplaceId, chosenRace, true, fruitId)) setAlloc(emptyStats());
+    if (spent > pts({ willOfD: true })) setAlloc(emptyStats());
   };
 
-  const fruitAffordable = (id: string | null) => pointsForStats(meta, birthplaceId, chosenRace, willOfD, id) >= 0;
+  // Switching away from the otaku loses its bonus point, so check the budget.
+  const pastLifeAffordable = (id: string) => pts({ pastLife: id }) >= 0;
+  const pickPastLife = (id: string) => {
+    if (!pastLifeAffordable(id)) return;
+    setPastLifeId(id);
+    if (spent > pts({ pastLife: id })) setAlloc(emptyStats());
+  };
+
+  const fruitAffordable = (id: string | null) => pts({ devilFruit: id }) >= 0;
   const pickFruit = (id: string | null) => {
     if (!fruitAffordable(id)) return;
     setFruitId(id);
-    if (spent > pointsForStats(meta, birthplaceId, chosenRace, willOfD, id)) setAlloc(emptyStats());
+    if (spent > pts({ devilFruit: id })) setAlloc(emptyStats());
   };
 
   /**
@@ -107,6 +136,7 @@ export function CreationScreen() {
           {' '}
           · {total} total · birthplace {signedCost(birthplace.cost)} · race{' '}
           {birthplace.nativeRaces ? 'included' : signedCost(paidRace)}
+          {pastLife.bonusPoints ? ` · past life +${pastLife.bonusPoints}` : ''}
           {willOfD && ` · Will of D. ${signedCost(WILL_OF_D.cost)}`}
           {fruit && ` · fruit ${signedCost(fruit.cost)}`}
         </span>
@@ -156,6 +186,42 @@ export function CreationScreen() {
       </div>
 
       <section>
+        <span className="text-sm font-semibold">Past Life</span>
+        <p className="mt-1 text-xs text-ink-soft">
+          Who you were before you died. You wake up an orphan in this world: every bond you have here, you make
+          yourself.
+        </p>
+        <div className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-3" role="radiogroup" aria-label="Past life">
+          {PAST_LIVES.map((p) => {
+            const selected = pastLifeId === p.id;
+            const affordable = selected || pastLifeAffordable(p.id);
+            return (
+              <button
+                key={p.id}
+                role="radio"
+                aria-checked={selected}
+                aria-disabled={!affordable}
+                onClick={() => pickPastLife(p.id)}
+                className={`option flex flex-col justify-start p-3 text-left ${selected ? 'option-selected' : ''}`}
+              >
+                <span className="font-semibold">{p.name}</span>
+                {!affordable && <p className="mt-1 text-xs font-semibold text-blood">Not enough points.</p>}
+                <p className="mt-1 text-xs text-ink-soft">{p.blurb}</p>
+                <ul className="mt-2 space-y-0.5 text-xs">
+                  {p.advantages.map((a) => (
+                    <li key={a} className="text-moss">
+                      + {a}
+                    </li>
+                  ))}
+                </ul>
+              </button>
+            );
+          })}
+        </div>
+
+      </section>
+
+      <section>
         <span className="text-sm font-semibold">Birthplace</span>
         <div className="mt-2 grid gap-2 sm:grid-cols-2">
           {BIRTHPLACES.map((b) => (
@@ -164,7 +230,7 @@ export function CreationScreen() {
               aria-pressed={birthplaceId === b.id}
               onClick={() => choose(b.id, raceAfterMoving(b.id))}
               disabled={
-                pointsForStats(meta, b.id, raceAfterMoving(b.id), keepsWillOfD(b.id, raceAfterMoving(b.id)), fruitId) < 0
+                pts({ birthplace: b.id, race: raceAfterMoving(b.id), willOfD: keepsWillOfD(b.id, raceAfterMoving(b.id)) }) < 0
               }
               className={`option flex flex-col justify-start p-3 text-left ${
                 birthplaceId === b.id ? 'option-selected' : ''
@@ -197,7 +263,7 @@ export function CreationScreen() {
           {RACES_DATA.filter((r) => r.selectable || birthplace.nativeRaces?.includes(r.id)).map((r) => {
             const native = !!birthplace.nativeRaces?.includes(r.id);
             const conflict = raceConflict(birthplaceId, r.id);
-            const affordable = pointsForStats(meta, birthplaceId, r.id, keepsWillOfD(birthplaceId, r.id), fruitId) >= 0;
+            const affordable = pts({ race: r.id, willOfD: keepsWillOfD(birthplaceId, r.id) }) >= 0;
             const selected = raceId === r.id;
             const onlyChoice = native && birthplace.nativeRaces!.length === 1;
             return (
@@ -435,6 +501,7 @@ export function CreationScreen() {
             raceVariant: variant?.id,
             willOfD,
             devilFruit: fruitId,
+            pastLife: pastLifeId,
             allocation: alloc,
             seed: randomSeed(),
           })

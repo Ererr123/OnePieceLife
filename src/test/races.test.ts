@@ -4,7 +4,7 @@ import { BIRTHPLACES, getBirthplace } from '../content/birthplaces';
 import { getRace, RACES_DATA } from '../content/races';
 import { effectsSchema } from '../content/schema';
 import { compatibleBirthplaces } from '../content/compatibility';
-import { BASE_STAT, emptyStats, newLife, pointsForStats, raceCost } from '../engine/life';
+import { BASE_CREATION_POINTS, BASE_STAT, emptyStats, newLife, pointsForStats, raceCost } from '../engine/life';
 import { computePrestige, INITIAL_META, MAX_PRESTIGE_AGE } from '../engine/meta';
 import { RACES, type Race } from '../engine/types';
 import { EMPTY_CONTENT, freshLife, lifeInput, playLife } from './fixtures';
@@ -59,8 +59,8 @@ describe('race data', () => {
 
   it('Dwarves cost 2 at Dressrosa, on top of its +3 hard-start grant', () => {
     expect(getRace('dwarf').cost).toBe(2);
-    expect(pointsForStats(INITIAL_META, 'dressrosa', 'dwarf')).toBe(15 + 3 - 2);
-    expect(pointsForStats(INITIAL_META, 'dressrosa', 'human')).toBe(15 + 3);
+    expect(pointsForStats(INITIAL_META, { birthplace: 'dressrosa', race: 'dwarf' })).toBe(BASE_CREATION_POINTS + 3 - 2);
+    expect(pointsForStats(INITIAL_META, { birthplace: 'dressrosa', race: 'human' })).toBe(BASE_CREATION_POINTS + 3);
   });
 
   it('the Long tribes are gone and Oni can be born anywhere', () => {
@@ -88,45 +88,45 @@ describe('race costs', () => {
   it.each(priced.filter((r) => r.selectable).map((r) => [r.id, r.cost!] as const))(
     '%s costs %i from the stat budget',
     (id, cost) => {
-      expect(pointsForStats(INITIAL_META, 'loguetown', id)).toBe(15 - cost);
+      expect(pointsForStats(INITIAL_META, { birthplace: 'loguetown', race: id })).toBe(BASE_CREATION_POINTS - cost);
     },
   );
 
   it('a cost-free homeland race at its homeland costs only the birthplace', () => {
     for (const r of RACES_DATA.filter((r) => r.homelands && r.cost === undefined)) {
       for (const home of r.homelands!) {
-        expect(pointsForStats(INITIAL_META, home, r.id), `${r.id}@${home}`).toBe(15 - getBirthplace(home).cost);
+        expect(pointsForStats(INITIAL_META, { birthplace: home, race: r.id }), `${r.id}@${home}`).toBe(BASE_CREATION_POINTS - getBirthplace(home).cost);
       }
     }
   });
 
   it('every selectable race is affordable in at least one birthplace it can be born in', () => {
     for (const r of selectable) {
-      const ok = compatibleBirthplaces(r.id).some((b) => pointsForStats(INITIAL_META, b, r.id) >= 0);
+      const ok = compatibleBirthplaces(r.id).some((b) => pointsForStats(INITIAL_META, { birthplace: b, race: r.id }) >= 0);
       expect(ok, r.id).toBe(true);
     }
   });
 
   it('enforces the combined birthplace + race budget', () => {
-    const allocation = { ...emptyStats(), strength: 3 };
-    // Lunarian (12) + 3 stat points = 15, exactly the budget.
+    const allocation = { ...emptyStats(), strength: 6, agility: 1 };
+    // Lunarian (12) + 8 stat points (7 + 1) = 20, exactly the budget.
     expect(() => freshLife({ race: 'lunarian', allocation })).not.toThrow();
-    expect(() => freshLife({ race: 'lunarian', allocation: { ...allocation, strength: 4 } })).toThrow(/Too many/);
+    expect(() => freshLife({ race: 'lunarian', allocation: { ...allocation, agility: 2 } })).toThrow(/Too many/);
   });
 
   it('rejects combos that cost more than the budget (Ohara + Lunarian)', () => {
-    expect(pointsForStats(INITIAL_META, 'ohara', 'lunarian')).toBeLessThan(0);
+    expect(pointsForStats(INITIAL_META, { birthplace: 'ohara', race: 'lunarian' })).toBeLessThan(0);
     expect(() => freshLife({ birthplace: 'ohara', race: 'lunarian' })).toThrow(/Not enough points/);
   });
 
   it('prestige points can unlock expensive combos', () => {
-    const meta = { ...INITIAL_META, totalPrestigeEarned: 60 }; // +12 points
-    expect(pointsForStats(meta, 'ohara', 'lunarian')).toBe(0);
+    const meta = { ...INITIAL_META, totalPrestigeEarned: 35 }; // +7 points
+    expect(pointsForStats(meta, { birthplace: 'ohara', race: 'lunarian' })).toBe(0);
     expect(() => newLife(lifeInput({ birthplace: 'ohara', race: 'lunarian' }), meta)).not.toThrow();
   });
 
   it('a hard-start birthplace can fund a race', () => {
-    expect(pointsForStats(INITIAL_META, 'dressrosa', 'lunarian')).toBe(15 + 3 - 12);
+    expect(pointsForStats(INITIAL_META, { birthplace: 'dressrosa', race: 'lunarian' })).toBe(BASE_CREATION_POINTS + 3 - 12);
   });
 });
 
@@ -139,7 +139,7 @@ describe('native races', () => {
       expect(raceCost(bp, 'lunarian')).toBe(0);
       const s = freshLife({ birthplace: bp, race: 'lunarian' });
       expect(s.character.race).toBe(race);
-      expect(pointsForStats(INITIAL_META, bp, 'lunarian')).toBe(15 - getBirthplace(bp).cost);
+      expect(pointsForStats(INITIAL_META, { birthplace: bp, race: 'lunarian' })).toBe(BASE_CREATION_POINTS - getBirthplace(bp).cost);
     },
   );
 
@@ -155,7 +155,8 @@ describe('native races', () => {
 
   it('stacks race and birthplace stats without double-counting', () => {
     // Fish-Man race: +3 str, +2 end. Manta Ray type: +2 agility only. Fish-Man Island: +1 willpower only.
-    const ch = freshLife({ birthplace: 'fishman_island', race: 'fishman', raceVariant: 'manta_ray' }).character;
+    const ch = freshLife({ birthplace: 'fishman_island', race: 'fishman', raceVariant: 'manta_ray', pastLife: 'unemployed' })
+      .character;
     expect(ch.stats.strength).toBe(BASE_STAT + 3);
     expect(ch.stats.endurance).toBe(BASE_STAT + 2);
     expect(ch.stats.willpower).toBe(BASE_STAT + 1);
@@ -216,7 +217,7 @@ describe('canonical traits', () => {
   it('Human has no modifiers: stats come only from base + birthplace', () => {
     expect(getRace('human').effects).toEqual({});
     // Water 7 gives +2 intellect, +1 strength; nothing else should move.
-    const c = freshLife({ race: 'human', birthplace: 'water_7' }).character;
+    const c = freshLife({ race: 'human', birthplace: 'water_7', pastLife: 'unemployed' }).character;
     expect(c.stats).toEqual({ ...emptyStats(BASE_STAT), intellect: BASE_STAT + 2, strength: BASE_STAT + 1 });
   });
 
