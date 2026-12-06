@@ -24,6 +24,11 @@ export const ROBIN_FIRST_BOUNTY = 79_000_000;
 export const ROGER_EXECUTION_YEAR = 1500;
 /** Ace is born on Baterilla (Ch. 159: three years older than Luffy). */
 export const ACE_BIRTH_YEAR = 1502;
+/**
+ * Amber Lead Syndrome kills by this age unless cured. Law, diagnosed at 10,
+ * was given about three years to live.
+ */
+export const AMBER_LEAD_DEATH_AGE = 13;
 /** Flevance's amber lead crisis and destruction (Law is 10). */
 export const FLEVANCE_FALL_YEAR = 1508;
 /** Fisher Tiger raids Mary Geoise and frees the slaves. */

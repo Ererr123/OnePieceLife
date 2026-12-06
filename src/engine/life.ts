@@ -32,7 +32,7 @@ import {
   XP_PER_YEAR,
   type Roll,
 } from './stats';
-import { DEFAULT_BIRTH_YEAR, DEFAULT_START_AGE } from './timeline';
+import { AMBER_LEAD_DEATH_AGE, DEFAULT_BIRTH_YEAR, DEFAULT_START_AGE } from './timeline';
 import {
   STAT_KEYS,
   type GameState,
@@ -256,9 +256,20 @@ export function ageUp(prev: GameState, content: Content): GameState {
     ch.health = Math.min(100, ch.health + 5);
     gainXp(state, XP_PER_YEAR);
 
-    if (ch.age > ch.lifespan && rng.chance((ch.age - ch.lifespan) * 0.12)) {
+    // Amber Lead Syndrome is fatal unless an event cures it (clears the flag).
+    const amberLead = !!ch.flags.amber_lead_syndrome;
+    if (amberLead && ch.age >= AMBER_LEAD_DEATH_AGE) {
+      kill(ch, 'Amber Lead Syndrome');
+    } else if (ch.age > ch.lifespan && rng.chance((ch.age - ch.lifespan) * 0.12)) {
       kill(ch, 'Old age');
     } else {
+      if (amberLead) {
+        const left = AMBER_LEAD_DEATH_AGE - ch.age;
+        pushLog(state, {
+          text: `The white patches of Amber Lead Syndrome spread. Without a cure, you have ${left} year${left === 1 ? '' : 's'} left.`,
+          tone: 'bad',
+        });
+      }
       const eligible = eligibleEvents(state, content);
       const story = eligible.filter((e) => e.priority);
       const pool = story.length > 0 ? story : eligible;

@@ -19,6 +19,7 @@ import { randomSeed } from '../engine/rng';
 import { GENDERS, STAT_KEYS, type Gender, type Race, type StatKey } from '../engine/types';
 import { useGame } from '../store/gameStore';
 import { GENDER_LABELS, REGION_LABELS, STAT_LABELS } from './labels';
+import { TraitList } from './TraitList';
 
 export function CreationScreen() {
   const meta = useGame((s) => s.meta);
@@ -207,13 +208,7 @@ export function CreationScreen() {
                 <span className="font-semibold">{p.name}</span>
                 {!affordable && <p className="mt-1 text-xs font-semibold text-blood">Not enough points.</p>}
                 <p className="mt-1 text-xs text-ink-soft">{p.blurb}</p>
-                <ul className="mt-2 space-y-0.5 text-xs">
-                  {p.advantages.map((a) => (
-                    <li key={a} className="text-moss">
-                      + {a}
-                    </li>
-                  ))}
-                </ul>
+                <TraitList advantages={p.advantages} />
               </button>
             );
           })}
@@ -242,11 +237,7 @@ export function CreationScreen() {
               </div>
               <div className="text-xs tracking-wide text-ink-soft uppercase">{REGION_LABELS[b.region]}</div>
               <p className="mt-1 text-xs text-ink-soft">{b.blurb}</p>
-              <ul className="mt-2 space-y-0.5 text-xs">
-                {b.perks.map((p) => (
-                  <li key={p}>• {p}</li>
-                ))}
-              </ul>
+              <TraitList notes={b.notes} advantages={b.advantages} drawbacks={b.drawbacks} />
             </button>
           ))}
         </div>
@@ -298,18 +289,7 @@ export function CreationScreen() {
                   <p className="mt-1 text-xs font-semibold text-blood">Not enough points.</p>
                 )}
                 <p className="mt-1 text-xs text-ink-soft">{r.blurb}</p>
-                <ul className="mt-2 space-y-0.5 text-xs">
-                  {r.advantages.map((p) => (
-                    <li key={p} className="text-moss">
-                      + {p}
-                    </li>
-                  ))}
-                  {r.drawbacks.map((p) => (
-                    <li key={p} className="text-blood">
-                      − {p}
-                    </li>
-                  ))}
-                </ul>
+                <TraitList advantages={r.advantages} drawbacks={r.drawbacks} />
               </button>
             );
           })}
@@ -331,18 +311,7 @@ export function CreationScreen() {
                   >
                     <span className="font-semibold">{v.name}</span>
                     <p className="mt-1 text-xs text-ink-soft">{v.blurb}</p>
-                    <ul className="mt-2 space-y-0.5 text-xs">
-                      {v.advantages.map((p) => (
-                        <li key={p} className="text-moss">
-                          + {p}
-                        </li>
-                      ))}
-                      {v.drawbacks?.map((p) => (
-                        <li key={p} className="text-blood">
-                          − {p}
-                        </li>
-                      ))}
-                    </ul>
+                    <TraitList advantages={v.advantages} drawbacks={v.drawbacks} />
                   </button>
                 );
               })}
@@ -368,18 +337,7 @@ export function CreationScreen() {
             <p className="mt-1 text-xs font-semibold text-blood">Not enough points.</p>
           )}
           <p className="mt-1 text-xs text-ink-soft">{WILL_OF_D.blurb}</p>
-          <ul className="mt-2 space-y-0.5 text-xs">
-            {WILL_OF_D.advantages.map((p) => (
-              <li key={p} className="text-moss">
-                + {p}
-              </li>
-            ))}
-            {WILL_OF_D.drawbacks.map((p) => (
-              <li key={p} className="text-blood">
-                − {p}
-              </li>
-            ))}
-          </ul>
+          <TraitList advantages={WILL_OF_D.advantages} drawbacks={WILL_OF_D.drawbacks} />
         </button>
       </section>
 
@@ -427,18 +385,7 @@ export function CreationScreen() {
                 {f.canonUser && (
                   <p className="mt-1 text-xs text-ink-soft italic">In canon, this fruit belongs to {f.canonUser}.</p>
                 )}
-                <ul className="mt-2 space-y-0.5 text-xs">
-                  {f.advantages.map((p) => (
-                    <li key={p} className="text-moss">
-                      + {p}
-                    </li>
-                  ))}
-                  {f.drawbacks.map((p) => (
-                    <li key={p} className="text-blood">
-                      − {p}
-                    </li>
-                  ))}
-                </ul>
+                <TraitList advantages={f.advantages} drawbacks={f.drawbacks} />
               </button>
             );
           })}

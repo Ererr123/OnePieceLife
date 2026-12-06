@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BIRTHPLACES, getBirthplace, OHARA_EXTRA_YEARS } from '../content/birthplaces';
+import { BIRTHPLACES, birthplaceLines, getBirthplace, OHARA_EXTRA_YEARS } from '../content/birthplaces';
 import { effectsSchema } from '../content/schema';
 import {
   ageUp,
@@ -9,12 +9,15 @@ import {
   emptyStats,
   newLife,
   pointsForStats,
+  resolveChoice,
   SAVE_VERSION,
 } from '../engine/life';
+import { getContent } from '../content/loader';
 import { INITIAL_META } from '../engine/meta';
 import { migrateGame } from '../engine/save';
 import { computePrestige } from '../engine/meta';
 import {
+  AMBER_LEAD_DEATH_AGE,
   CANON_START_YEAR,
   DEFAULT_BIRTH_YEAR,
   OHARA_BUSTER_CALL_YEAR,
@@ -36,7 +39,7 @@ describe('birthplace data', () => {
   it.each(BIRTHPLACES.map((b) => [b.id, b] as const))('%s has valid effects and is affordable', (_, b) => {
     expect(() => effectsSchema.parse(b.effects)).not.toThrow();
     expect(REGIONS).toContain(b.region);
-    expect(b.perks.length).toBeGreaterThan(0);
+    expect(birthplaceLines(b).length).toBeGreaterThan(0);
     expect(pointsForStats(INITIAL_META, { birthplace: b.id })).toBeGreaterThanOrEqual(0);
   });
 
@@ -214,7 +217,7 @@ describe('Ohara route', () => {
     const extra = freshLife().year - ohara().year;
     expect(extra).toBe(4);
     expect(OHARA_EXTRA_YEARS).toBe(extra);
-    expect(getBirthplace('ohara').perks.join(' ')).toContain('+4 extra years');
+    expect(birthplaceLines(getBirthplace('ohara')).join(' ')).toContain('+4 extra years');
   });
 
   it('is younger than Robin', () => {
@@ -294,5 +297,55 @@ describe('save migration', () => {
     const migrated = migrateGame(v2)!;
     expect(migrated.version).toBe(SAVE_VERSION);
     expect(migrated.character.startingBounty).toBe(0);
+  });
+});
+
+describe('Amber Lead Syndrome', () => {
+  const content = getContent();
+  const flevance = () => freshLife({ birthplace: 'flevance' });
+  /** Ages a life year by year, always picking the given choice when an event asks. */
+  const live = (s: GameState, years: number, choice: number) => {
+    for (let i = 0; i < years && s.character.alive; i++) {
+      s = ageUp(s, content);
+      if (s.pendingEvent) s = resolveChoice(s, content, choice);
+    }
+    return s;
+  };
+
+  it(`kills at ${AMBER_LEAD_DEATH_AGE} if never cured`, () => {
+    const s = live(flevance(), 20, 1); // always "hide the patches"
+    expect(s.character.alive).toBe(false);
+    expect(s.character.causeOfDeath).toBe('Amber Lead Syndrome');
+    expect(s.character.age).toBe(AMBER_LEAD_DEATH_AGE);
+  });
+
+  it('warns every year how long is left', () => {
+    const s = live(flevance(), 1, 1);
+    expect(s.log.some((l) => l.text.includes(`you have ${AMBER_LEAD_DEATH_AGE - 7} years left`))).toBe(true);
+  });
+
+  it('a cure clears it, and the life goes on past the deadline', () => {
+    const cured = produce(flevance(), (d) => {
+      d.character.flags.amber_lead_syndrome = false;
+    });
+    const s = live(cured, AMBER_LEAD_DEATH_AGE - 6 + 2, 0);
+    expect(s.character.alive).toBe(true);
+    expect(s.character.age).toBe(AMBER_LEAD_DEATH_AGE + 2);
+  });
+
+  it('the treatment event can succeed', () => {
+    let cures = 0;
+    for (let seed = 1; seed <= 40; seed++) {
+      const s = live(freshLife({ birthplace: 'flevance', seed }), AMBER_LEAD_DEATH_AGE - 6, 0);
+      if (s.character.flags.cured_amber_lead) {
+        cures++;
+        expect(s.character.alive).toBe(true);
+      }
+    }
+    expect(cures).toBeGreaterThan(0);
+  });
+
+  it('nobody else gets it', () => {
+    expect(freshLife({ birthplace: 'loguetown' }).character.flags.amber_lead_syndrome).toBeUndefined();
   });
 });

@@ -3,6 +3,7 @@ import type { Gender, Race, Region } from '../engine/types';
 import {
   ACE_BIRTH_YEAR,
   ageIn,
+  AMBER_LEAD_DEATH_AGE,
   ALABASTA_DROUGHT_YEAR,
   CANON_START_YEAR,
   DEFAULT_BIRTH_YEAR,
@@ -34,8 +35,13 @@ export interface BirthplaceDef {
    */
   cost: number;
   blurb: string;
-  /** Short perk lines shown on the creation screen. Keep in sync with `effects`. */
-  perks: string[];
+  /**
+   * Lines shown on the creation screen: upsides in green, downsides in red,
+   * neutral facts (forced race, canon dates) plain. Keep in sync with `effects`.
+   */
+  advantages: string[];
+  drawbacks: string[];
+  notes?: string[];
   /** Applied once at birth: stat bonuses, starting berries, reputation, flags. */
   effects: Effects;
   /**
@@ -67,7 +73,12 @@ export const BIRTHPLACES: BirthplaceDef[] = [
     region: 'east_blue',
     cost: 0,
     blurb: `The Town of the Beginning and the End. Roger is executed here in ${ROGER_EXECUTION_YEAR}, the year you are born, and his last words start the Great Pirate Era. The last stop before the Grand Line.`,
-    perks: ['+1 Charisma, +1 Willpower, +200 ฿', 'Pirate traffic: +5 pirate rep', 'Close to canon events in East Blue'],
+    advantages: [
+      '+1 Charisma, +1 Willpower, +200 ฿',
+      'Pirate traffic: +5 pirate rep',
+      'Close to canon events in East Blue',
+    ],
+    drawbacks: [],
     effects: {
       stats: { charisma: 1, willpower: 1 },
       reputation: { pirates: 5 },
@@ -81,11 +92,11 @@ export const BIRTHPLACES: BirthplaceDef[] = [
     region: 'south_blue',
     cost: 0,
     blurb: `A quiet South Blue island. After Roger's execution in ${ROGER_EXECUTION_YEAR}, the year you're born, the Marines comb it for his child, and you grow up in the middle of that hunt. Portgas D. Rouge hides here, and in ${ACE_BIRTH_YEAR} she gives birth to Ace, who is taken far away.`,
-    perks: [
-      '+1 Endurance, +1 Willpower',
-      `Survived the Marine hunt for Roger's child: -5 marine rep`,
+    notes: [
       `Ace is born here in ${ACE_BIRTH_YEAR}, when you are ${ageIn(ACE_BIRTH_YEAR)}`,
     ],
+    advantages: ['+1 Endurance, +1 Willpower'],
+    drawbacks: [`Survived the Marine hunt for Roger's child: -5 marine rep`],
     effects: {
       stats: { endurance: 1, willpower: 1 },
       reputation: { marines: -5 },
@@ -97,10 +108,9 @@ export const BIRTHPLACES: BirthplaceDef[] = [
     region: 'north_blue',
     cost: -4,
     blurb: `The White City, rich from amber lead. You know what that lead does, and you know it ends in fire in ${FLEVANCE_FALL_YEAR}.`,
-    perks: [
-      'HARD START: grants +4 points',
-      '+3 Intellect (medical city), +2,000 ฿',
-      'Born with Amber Lead Syndrome: -20 health',
+    advantages: ['HARD START: grants +4 points', '+3 Intellect (medical city), +2,000 ฿'],
+    drawbacks: [
+      `Born with Amber Lead Syndrome: -20 health, and fatal at ${AMBER_LEAD_DEATH_AGE} unless you cure it`,
       `The city falls in ${FLEVANCE_FALL_YEAR}, when you are ${ageIn(FLEVANCE_FALL_YEAR)}`,
     ],
     effects: {
@@ -126,16 +136,20 @@ export const BIRTHPLACES: BirthplaceDef[] = [
     birthYear: OHARA_BIRTH_YEAR,
     blurb:
       'The island of scholars and the Tree of Knowledge. You wake up as it burns. The Buster Call has already begun, and all you can do is run.',
-    perks: [
-      `HARD START: begins mid-Buster Call (${OHARA_BUSTER_CALL_YEAR})`,
+    notes: [
       `Born ${OHARA_BIRTH_YEAR}: earlier than every other route. Age ${OHARA_AGE_AT_CANON} at the start of canon`,
+    ],
+    advantages: [
       `+${OHARA_EXTRA_YEARS} extra years before canon compared with other routes`,
       'Can read Poneglyphs',
       'Nico Robin is your ally',
-      `Instant ${ROBIN_FIRST_BOUNTY.toLocaleString('en-US')} ฿ bounty, the same as Robin's`,
       '+3 Intellect, +1 Willpower',
-      'Hunted by the World Government: -40 marine rep',
       'Sympathy from the Revolutionaries: +5 revolutionary rep',
+    ],
+    drawbacks: [
+      `HARD START: begins mid-Buster Call (${OHARA_BUSTER_CALL_YEAR})`,
+      `Instant ${ROBIN_FIRST_BOUNTY.toLocaleString('en-US')} ฿ bounty, the same as Robin's`,
+      'Hunted by the World Government: -40 marine rep',
     ],
     effects: {
       stats: { intellect: 3, willpower: 1 },
@@ -159,11 +173,11 @@ export const BIRTHPLACES: BirthplaceDef[] = [
     region: 'paradise',
     cost: 2,
     blurb: `A desert kingdom ruled by the Nefertari family. Peaceful for now, but in ${ALABASTA_DROUGHT_YEAR} Crocodile's Baroque Works begins stealing its rain.`,
-    perks: [
-      '+2 Endurance, +1 Intellect, +300 ฿',
-      'Desert survival',
+    notes: [
       `The drought begins in ${ALABASTA_DROUGHT_YEAR}, when you are ${ageIn(ALABASTA_DROUGHT_YEAR)}`,
     ],
+    advantages: ['+2 Endurance, +1 Intellect, +300 ฿', 'Desert survival'],
+    drawbacks: [],
     effects: {
       stats: { endurance: 2, intellect: 1 },
       berries: 300,
@@ -176,7 +190,12 @@ export const BIRTHPLACES: BirthplaceDef[] = [
     region: 'paradise',
     cost: 3,
     blurb: 'City of Water and the best shipwrights in the world. The Sea Train links it to Enies Lobby.',
-    perks: ['+2 Intellect, +1 Strength', 'Shipwright training', '+1,000 ฿'],
+    advantages: [
+      '+2 Intellect, +1 Strength',
+      'Shipwright training',
+      '+1,000 ฿',
+    ],
+    drawbacks: [],
     effects: {
       stats: { intellect: 2, strength: 1 },
       berries: 1000,
@@ -191,13 +210,16 @@ export const BIRTHPLACES: BirthplaceDef[] = [
     region: 'sky_island',
     cost: 6,
     blurb: 'A sky island 10,000 meters above the sea. Dials, Mantra, and a Blue Sea you have never seen.',
-    perks: [
+    notes: [
       'Forced race: Skypiean (included in cost)',
+      `Enel conquers Skypiea in ${ENEL_SKYPIEA_YEAR}, when you are ${ageIn(ENEL_SKYPIEA_YEAR)}`,
+    ],
+    advantages: [
       '+2 Willpower',
       'Mantra aptitude (Observation Haki)',
       'Starts with a Dial',
-      `Enel conquers Skypiea in ${ENEL_SKYPIEA_YEAR}, when you are ${ageIn(ENEL_SKYPIEA_YEAR)}`,
     ],
+    drawbacks: [],
     nativeRaces: ['skypiean'],
     raceRule: 'Only Skypieans are born on the sky islands.',
     effects: {
@@ -213,12 +235,9 @@ export const BIRTHPLACES: BirthplaceDef[] = [
     region: 'calm_belt',
     cost: 6,
     blurb: 'Island of Women, home of the Kuja. Every warrior learns Haki, and no man may set foot here.',
-    perks: [
-      'Forced gender: Female · Forced race: Human (Kuja)',
-      '+2 Strength, +3 Willpower',
-      'Kuja Haki training',
-      'Surrounded by the Calm Belt: hard to leave',
-    ],
+    notes: ['Forced gender: Female · Forced race: Human (Kuja)'],
+    advantages: ['+2 Strength, +3 Willpower', 'Kuja Haki training'],
+    drawbacks: ['Surrounded by the Calm Belt: hard to leave'],
     forcedGender: 'female',
     nativeRaces: ['human'],
     raceRule: 'Only Kuja, who are human women, are born on Amazon Lily.',
@@ -235,11 +254,9 @@ export const BIRTHPLACES: BirthplaceDef[] = [
     region: 'fishman_island',
     cost: 6,
     blurb: '10,000 meters below the sea, under the Red Line. Beautiful, and bitter about the surface world.',
-    perks: [
-      'Race: Fish-Man or Merfolk (included in cost)',
-      'Fish-Man Karate access',
-      '+1 Willpower',
-    ],
+    notes: ['Race: Fish-Man or Merfolk (included in cost)'],
+    advantages: ['Fish-Man Karate access', '+1 Willpower'],
+    drawbacks: [],
     nativeRaces: ['fishman', 'merfolk'],
     raceRule: 'Only Fish-Men and Merfolk are born on Fish-Man Island.',
     effects: {
@@ -255,13 +272,15 @@ export const BIRTHPLACES: BirthplaceDef[] = [
     region: 'red_line',
     cost: 12,
     blurb: `The Holy Land on top of the Red Line. You are born a World Noble, untouchable and hated by everyone below. In ${FISHER_TIGER_RAID_YEAR}, when you are ${ageIn(FISHER_TIGER_RAID_YEAR)}, Fisher Tiger scales the Red Line and frees the slaves.`,
-    perks: [
-      'Forced race: Celestial Dragon (only available here)',
+    notes: ['Forced race: Celestial Dragon (only available here)'],
+    advantages: [
       '+500,000,000 ฿',
       'The Marines answer to you: +40 marine rep',
+      'Raised at court: +1 Charisma',
+    ],
+    drawbacks: [
       'Hated: -30 pirate rep, -50 revolutionary rep',
       'Coddled: -2 Strength, -2 Endurance',
-      'Raised at court: +1 Charisma',
     ],
     nativeRaces: ['celestial_dragon'],
     raceRule: 'Only Celestial Dragons are born into the noble families of the Holy Land.',
@@ -280,9 +299,8 @@ export const BIRTHPLACES: BirthplaceDef[] = [
     region: 'new_world',
     cost: -3,
     blurb: `Land of love and passion. The Riku family rules for now, but Doflamingo takes the throne in ${DRESSROSA_COUP_YEAR}, and the toys come after.`,
-    perks: [
-      'HARD START: grants +3 points',
-      '+1 Agility, +1 Charisma',
+    advantages: ['HARD START: grants +3 points', '+1 Agility, +1 Charisma'],
+    drawbacks: [
       `Doflamingo takes over in ${DRESSROSA_COUP_YEAR}, when you are ${ageIn(DRESSROSA_COUP_YEAR)}`,
     ],
     effects: {
@@ -296,11 +314,9 @@ export const BIRTHPLACES: BirthplaceDef[] = [
     region: 'new_world',
     cost: 9,
     blurb: 'The warrior homeland of the giants, a land of honor and battle.',
-    perks: [
-      'Forced race: Giant (included in cost)',
-      '+1 Strength, +1 Willpower',
-      'Elbaf warrior culture: +5 pirate rep',
-    ],
+    notes: ['Forced race: Giant (included in cost)'],
+    advantages: ['+1 Strength, +1 Willpower', 'Elbaf warrior culture: +5 pirate rep'],
+    drawbacks: [],
     nativeRaces: ['giant'],
     raceRule: 'Elbaf is a land of giants.',
     effects: {
@@ -315,12 +331,9 @@ export const BIRTHPLACES: BirthplaceDef[] = [
     region: 'new_world',
     cost: 8,
     blurb: "The Mokomo Dukedom, built on the back of the giant elephant Zunesha. Home of the minks, who are born warriors.",
-    perks: [
-      'Forced race: Mink (included in cost)',
-      '+1 Willpower',
-      'Guardian training: learn to control Sulong',
-      'Zou never stops moving: hard to find, hard to return to',
-    ],
+    notes: ['Forced race: Mink (included in cost)'],
+    advantages: ['+1 Willpower', 'Guardian training: learn to control Sulong'],
+    drawbacks: ['Zou never stops moving: hard to find, hard to return to'],
     nativeRaces: ['mink'],
     raceRule: 'Only Minks are born on Zou.',
     effects: {
@@ -334,9 +347,8 @@ export const BIRTHPLACES: BirthplaceDef[] = [
     region: 'new_world',
     cost: 4,
     blurb: `A closed samurai nation whose swordsmiths forge the finest blades in the world. Kozuki Oden was executed in ${ODEN_EXECUTION_YEAR}, before your memories returned, and Kurozumi Orochi and Kaido now rule unopposed.`,
-    perks: [
-      '+2 Strength, +2 Willpower',
-      'Samurai sword training',
+    advantages: ['+2 Strength, +2 Willpower', 'Samurai sword training'],
+    drawbacks: [
       'Closed borders: hard to leave',
       `Born under Orochi and Kaido: Oden was executed in ${ODEN_EXECUTION_YEAR}, when you were ${ageIn(ODEN_EXECUTION_YEAR)}`,
     ],
@@ -345,6 +357,13 @@ export const BIRTHPLACES: BirthplaceDef[] = [
       flags: { samurai_training: true, wano_sakoku: true },
     },
   },
+];
+
+/** Every line shown for a birthplace, in display order. */
+export const birthplaceLines = (b: BirthplaceDef): string[] => [
+  ...(b.notes ?? []),
+  ...b.advantages,
+  ...b.drawbacks,
 ];
 
 export const BIRTHPLACES_BY_ID = new Map(BIRTHPLACES.map((b) => [b.id, b]));

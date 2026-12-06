@@ -4,7 +4,7 @@
  */
 import { produce } from 'immer';
 import { describe, expect, it } from 'vitest';
-import { BIRTHPLACES } from '../content/birthplaces';
+import { BIRTHPLACES, birthplaceLines } from '../content/birthplaces';
 import { compatibleRaces } from '../content/compatibility';
 import { getContent } from '../content/loader';
 import { getRace } from '../content/races';
@@ -250,7 +250,7 @@ describe('timeline in birthplace text', () => {
   ]);
 
   it.each(BIRTHPLACES.map((b) => [b.id, b] as const))('%s only quotes canon years from timeline.ts', (_, b) => {
-    const text = [b.blurb, ...b.perks].join(' ');
+    const text = [b.blurb, ...birthplaceLines(b)].join(' ');
     for (const match of text.matchAll(/\b1[45]\d\d\b/g)) {
       expect(knownYears, `${b.id}: ${match[0]}`).toContain(Number(match[0]));
     }
@@ -258,7 +258,7 @@ describe('timeline in birthplace text', () => {
 
   it.each(BIRTHPLACES.map((b) => [b.id, b] as const))('%s states ages that match its birth year', (_, b) => {
     const birthYear = b.birthYear ?? timeline.DEFAULT_BIRTH_YEAR;
-    const text = [b.blurb, ...b.perks].join(' ');
+    const text = [b.blurb, ...birthplaceLines(b)].join(' ');
     for (const m of text.matchAll(/in (1[45]\d\d), when you are (\d+)/g)) {
       expect(Number(m[2]), `${b.id}: ${m[0]}`).toBe(Number(m[1]) - birthYear);
     }
@@ -285,6 +285,6 @@ describe('timeline in birthplace text', () => {
   });
 
   it('no birthplace text still claims giants live for centuries', () => {
-    for (const b of BIRTHPLACES) expect(b.blurb + b.perks.join(' '), b.id).not.toMatch(/centur/i);
+    for (const b of BIRTHPLACES) expect(b.blurb + birthplaceLines(b).join(' '), b.id).not.toMatch(/centur/i);
   });
 });
