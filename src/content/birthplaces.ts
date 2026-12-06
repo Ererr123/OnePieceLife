@@ -333,12 +333,12 @@ export const BIRTHPLACES: BirthplaceDef[] = [
     name: 'Wano Country',
     region: 'new_world',
     cost: 4,
-    blurb: `A closed samurai nation whose swordsmiths forge the finest blades in the world. Kurozumi Orochi and Kaido tighten their grip, and Kozuki Oden is executed in ${ODEN_EXECUTION_YEAR}.`,
+    blurb: `A closed samurai nation whose swordsmiths forge the finest blades in the world. Kozuki Oden was executed in ${ODEN_EXECUTION_YEAR}, before your memories returned, and Kurozumi Orochi and Kaido now rule unopposed.`,
     perks: [
       '+2 Strength, +2 Willpower',
       'Samurai sword training',
       'Closed borders: hard to leave',
-      `Oden is executed in ${ODEN_EXECUTION_YEAR}, when you are ${ageIn(ODEN_EXECUTION_YEAR)}`,
+      `Born under Orochi and Kaido: Oden was executed in ${ODEN_EXECUTION_YEAR}, when you were ${ageIn(ODEN_EXECUTION_YEAR)}`,
     ],
     effects: {
       stats: { strength: 2, willpower: 2 },

@@ -6,6 +6,8 @@
  * chapter/SBS statements ("N years ago"). They are inferences, not official dates.
  */
 export const CANON_START_YEAR = 1522;
+/** The crew reunites at Sabaody after the two-year timeskip; the Dressrosa and Wano arcs follow. */
+export const POST_TIMESKIP_YEAR = 1524;
 
 /** Default MC is 22 at canon start (Luffy is 17). */
 export const DEFAULT_AGE_AT_CANON = 22;
@@ -28,10 +30,13 @@ export const FLEVANCE_FALL_YEAR = 1508;
 export const FISHER_TIGER_RAID_YEAR = 1509;
 /** Shanks loses his arm in Foosha Village (Luffy is 7). */
 export const SHANKS_ARM_YEAR = 1512;
-/** Doflamingo seizes Dressrosa from the Riku family. */
+/** Doflamingo seizes Dressrosa from the Riku family (Ch. 745: 10 years before the Dressrosa arc). */
 export const DRESSROSA_COUP_YEAR = 1514;
-/** Kozuki Oden is executed in Wano. */
-export const ODEN_EXECUTION_YEAR = 1514;
+/**
+ * Kozuki Oden is executed in Wano: 20 years before the Wano arc (Ch. 950: the
+ * samurai speak of 20 years since). Before a default MC's life starts in 1506.
+ */
+export const ODEN_EXECUTION_YEAR = 1504;
 /** Enel destroys Birka and conquers Skypiea. */
 export const ENEL_SKYPIEA_YEAR = 1516;
 /** Baroque Works' drought in Alabasta begins. */

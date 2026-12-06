@@ -270,6 +270,13 @@ describe('timeline in birthplace text', () => {
     expect(timeline.CANON_START_YEAR - timeline.ACE_BIRTH_YEAR).toBe(20); // Ace is 20 at canon start
     expect(timeline.CANON_START_YEAR - timeline.SHANKS_ARM_YEAR).toBe(10); // Luffy 7 → 17
     expect(timeline.CANON_START_YEAR - timeline.ROBIN_BIRTH_YEAR).toBe(28);
+    // "N years ago" as stated in the post-timeskip arcs.
+    expect(timeline.POST_TIMESKIP_YEAR - timeline.ODEN_EXECUTION_YEAR).toBe(20); // Ch. 950
+    expect(timeline.POST_TIMESKIP_YEAR - timeline.DRESSROSA_COUP_YEAR).toBe(10); // Ch. 745
+    expect(timeline.POST_TIMESKIP_YEAR - timeline.FLEVANCE_FALL_YEAR).toBe(16); // Law, 10 then, is 26
+    expect(timeline.POST_TIMESKIP_YEAR - timeline.FISHER_TIGER_RAID_YEAR).toBe(15);
+    expect(timeline.CANON_START_YEAR - timeline.ENEL_SKYPIEA_YEAR).toBe(6); // Ch. 279
+    expect(timeline.CANON_START_YEAR - timeline.OHARA_BUSTER_CALL_YEAR).toBe(20); // Robin, 8 then, is 28
   });
 
   it('Baterilla: Ace is born there after the MC, so the MC is older than Ace', () => {
