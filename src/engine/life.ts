@@ -11,6 +11,7 @@ import { checkConditions } from './conditions';
 import { applyEffects, describeEffects, eatFruit, kill } from './effects';
 import { pushLog } from './log';
 import { displayName, hasFirstAndLastName } from './names';
+import { isValidPortrait } from './portrait';
 import { Rng } from './rng';
 import {
   addTraining,
@@ -43,7 +44,7 @@ import {
   type Stats,
 } from './types';
 
-export const SAVE_VERSION = 8;
+export const SAVE_VERSION = 9;
 export const ACTIONS_PER_YEAR = 3;
 /** Every route starts at START_AGE; a birthplace may override the birth year (see Ohara). */
 export const BIRTH_YEAR = DEFAULT_BIRTH_YEAR;
@@ -112,6 +113,7 @@ export function newLife(input: NewLifeInput, meta: MetaState): GameState {
     throw new Error(`Scores can only be bought up to ${CREATION_MAX}`);
   }
   if (!hasFirstAndLastName(input.name)) throw new Error('Enter a first and last name');
+  if (input.portrait != null && !isValidPortrait(input.portrait)) throw new Error('That picture is too large or not an image');
   const pastLife = getPastLife(input.pastLife ?? DEFAULT_PAST_LIFE);
   const spent = allocationCost(input.allocation);
   const fruit = input.devilFruit ? getDevilFruit(input.devilFruit) : null;
@@ -165,6 +167,7 @@ export function newLife(input: NewLifeInput, meta: MetaState): GameState {
       alive: true,
       causeOfDeath: null,
       lifespan: 0,
+      portrait: input.portrait ?? null,
     },
     worldFlags: {},
     log: [],

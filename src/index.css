@@ -11,7 +11,7 @@
   --color-blood: #9b2c2c;
   --color-moss: #3f6b3a;
   --font-display: "Pirata One", "Georgia", serif;
-  --font-poster: "Rye", "Georgia", serif;
+  --font-poster: "Playfair Display", "Georgia", serif;
   --paper-noise: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.36 0 0 0 0 0.25 0 0 0 0 0.1 0 0 0 0.22 0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
 }
 
@@ -261,89 +261,113 @@ body {
 }
 
 /* ── Wanted poster ────────────────────────────────────────────── */
+/* Wanted poster: the SVG artwork (PosterArt.tsx, viewBox 664×995) with the
+   photo, name and bounty positioned over it in percentages, so it
+   scales to any width. Text sizes use cqw (percent of the poster's width). */
 .wanted-poster {
-  margin: 0;
-  padding: 0.7rem 0.9rem 0.6rem;
-  text-align: center;
-  color: #3b2a1a;
-  background-color: #e8d6a8;
-  background-image: var(--paper-noise);
-  border: 1px solid #8a6a3c;
-  box-shadow:
-    inset 0 0 28px rgb(120 80 30 / 0.4),
-    0 6px 14px rgb(0 0 0 / 0.35);
-  transform: rotate(-1deg);
-}
-.wanted-title {
-  font-family: var(--font-poster);
-  font-size: 2.3rem;
-  line-height: 1;
-  letter-spacing: 0.04em;
-}
-.wanted-photo {
   position: relative;
-  margin: 0.4rem 0;
-  aspect-ratio: 5 / 4;
+  margin: 0;
+  aspect-ratio: 664 / 995;
+  container-type: inline-size;
+  color: #3b2414;
+  box-shadow: 0 6px 14px rgb(0 0 0 / 0.35);
+  transform: rotate(-1deg);
+  user-select: none;
+}
+.wanted-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+/* Matches PHOTO_BOX in PosterArt.tsx (69,217 540×415 of 664×995). */
+.wanted-photo {
+  position: absolute;
+  left: 10.4%;
+  top: 21.8%;
+  width: 81.3%;
+  height: 41.7%;
   overflow: hidden;
-  border: 3px solid #3b2a1a;
-  background: linear-gradient(#d3bb8f, #a88c5e);
+  border: max(2px, 0.6cqw) solid #3b2414;
+  background: linear-gradient(#d6c4a0, #b9a074);
+}
+.wanted-photo-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  /* A little sepia so photos look printed on the poster. */
+  filter: sepia(0.35) contrast(1.05);
 }
 .wanted-silhouette {
   width: 100%;
   height: 100%;
-  fill: #3b2a1a;
+  fill: #3b2414;
   opacity: 0.7;
 }
 .wanted-stamp {
   position: absolute;
   top: 50%;
   left: 50%;
-  padding: 0.1rem 0.5rem;
-  border: 3px solid var(--color-blood);
+  padding: 0.5cqw 2.5cqw;
+  border: max(2px, 0.9cqw) solid var(--color-blood);
   border-radius: 4px;
   color: var(--color-blood);
   background: rgb(232 214 168 / 0.65);
   font-family: var(--font-poster);
-  font-size: 0.9rem;
+  font-weight: 700;
+  font-size: 7cqw;
   text-transform: uppercase;
   white-space: nowrap;
-  transform: translate(-50%, -50%) rotate(-14deg);
+  transform: translate(-50%, -50%) rotate(-12deg);
 }
-.wanted-doa {
-  font-family: var(--font-poster);
-  font-size: 0.9rem;
-  letter-spacing: 0.12em;
-}
+/* Name and bounty sit in the blank space between DEAD OR ALIVE and the small print. */
 .wanted-name {
-  margin-top: 0.15rem;
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  top: 72%;
   font-family: var(--font-poster);
-  font-size: 1.3rem;
+  font-weight: 900;
   line-height: 1.1;
-  overflow-wrap: anywhere;
+  text-align: center;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .wanted-bounty {
-  margin-top: 0.2rem;
+  position: absolute;
+  left: 18%;
+  right: 12%;
+  top: 80.5%;
   font-family: var(--font-poster);
-  font-size: 1.3rem;
-}
-.wanted-footer {
-  margin-top: 0.3rem;
-  font-family: var(--font-poster);
-  font-size: 0.8rem;
-  letter-spacing: 0.45em;
-  opacity: 0.8;
+  font-weight: 900;
+  font-size: 8.5cqw;
+  line-height: 1.1;
+  text-align: center;
+  white-space: nowrap;
 }
 .wanted-poster-lg {
   max-width: 17rem;
   margin: 0 auto;
 }
-.wanted-poster-lg .wanted-title {
-  font-size: 3.1rem;
+.crop-canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 360 / 277;
+  border: 3px solid #3b2414;
+  cursor: grab;
+  touch-action: none; /* we handle drag and pinch ourselves */
+  /* Same tint as on the poster, so what you frame is what you get. */
+  filter: sepia(0.35) contrast(1.05);
 }
-.wanted-poster-lg .wanted-name,
-.wanted-poster-lg .wanted-bounty {
-  font-size: 1.6rem;
+.crop-canvas:active {
+  cursor: grabbing;
 }
-.wanted-poster-lg .wanted-stamp {
-  font-size: 1.3rem;
+.crop-canvas:focus-visible {
+  outline: 3px solid var(--color-straw, #e8b04a);
+  outline-offset: 2px;
+}
+.wanted-poster-sm {
+  width: 9rem;
 }

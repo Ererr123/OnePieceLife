@@ -85,6 +85,8 @@ export interface Character {
   causeOfDeath: string | null;
   /** Age at which old age starts killing you; hidden from the player. */
   lifespan: number;
+  /** Uploaded wanted-poster photo as a small JPEG/WebP data URL (engine/portrait.ts), or null. */
+  portrait: string | null;
 }
 
 export interface LogEntry {
@@ -134,6 +136,8 @@ export interface NewLifeInput {
   pastLife?: string;
   /** Start with this devil fruit (an id from content/devilFruits.ts), bought with points. */
   devilFruit?: string | null;
+  /** Wanted-poster photo (a data URL that passes isValidPortrait). */
+  portrait?: string | null;
   /** Points added on top of BASE_STAT per score (bought with escalating point-buy costs). */
   allocation: Stats;
   seed: number;

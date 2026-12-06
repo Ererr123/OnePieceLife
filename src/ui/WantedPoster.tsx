@@ -1,3 +1,4 @@
+import { PosterArt } from './PosterArt';
 import { displayName } from '../engine/names';
 import type { Character } from '../engine/types';
 
@@ -6,24 +7,60 @@ export function posterBounty(bounty: number): string {
   return `฿${bounty.toLocaleString('en-US')}-`;
 }
 
+/** Shrinks long names so they stay on one line of the poster. */
+function nameSize(name: string): string {
+  // Playfair Display Black capitals are about 0.75em wide; the name line is 76% of the poster wide.
+  return `${Math.min(8, 100 / Math.max(1, name.length))}cqw`;
+}
+
 /**
- * The character card as a Marine wanted poster. With no bounty yet the
- * poster is stamped "NOT YET WANTED"; after death it is stamped "DECEASED".
+ * The character card as a Marine wanted poster: the poster artwork with the
+ * player's photo (or a silhouette), name and bounty laid over it. With no
+ * bounty yet the photo is stamped "NOT YET WANTED"; after death, "DECEASED".
  */
 export function WantedPoster({ character, size = 'md' }: { character: Character; size?: 'md' | 'lg' }) {
-  const wanted = character.bounty > 0;
-  const stamp = !character.alive ? 'Deceased' : wanted ? null : 'Not yet wanted';
   return (
-    <figure className={`wanted-poster ${size === 'lg' ? 'wanted-poster-lg' : ''}`}>
-      <div className="wanted-title">WANTED</div>
+    <PosterView
+      name={displayName(character.name, character.willOfD)}
+      bounty={character.bounty}
+      alive={character.alive}
+      portrait={character.portrait}
+      size={size}
+    />
+  );
+}
+
+/** The poster itself, also used as a preview on the creation screen. */
+export function PosterView({
+  name,
+  bounty,
+  alive,
+  portrait,
+  size = 'md',
+}: {
+  name: string;
+  bounty: number;
+  alive: boolean;
+  portrait: string | null;
+  size?: 'sm' | 'md' | 'lg';
+}) {
+  const wanted = bounty > 0;
+  const stamp = !alive ? 'Deceased' : wanted ? null : 'Not yet wanted';
+  return (
+    <figure className={`wanted-poster wanted-poster-${size}`}>
+      <PosterArt className="wanted-bg" />
       <div className="wanted-photo">
-        <Silhouette />
+        {portrait ? (
+          <img src={portrait} alt={`Photo of ${name}`} className="wanted-photo-img" />
+        ) : (
+          <Silhouette />
+        )}
         {stamp && <div className="wanted-stamp">{stamp}</div>}
       </div>
-      <div className="wanted-doa">{wanted ? 'DEAD OR ALIVE' : ' '}</div>
-      <figcaption className="wanted-name">{displayName(character.name, character.willOfD)}</figcaption>
-      <div className="wanted-bounty">{wanted ? posterBounty(character.bounty) : '฿ —'}</div>
-      <div className="wanted-footer">MARINE</div>
+      <figcaption className="wanted-name" style={{ fontSize: nameSize(name) }}>
+        {name}
+      </figcaption>
+      <div className="wanted-bounty">{wanted ? posterBounty(bounty) : '฿ —'}</div>
     </figure>
   );
 }
@@ -31,9 +68,9 @@ export function WantedPoster({ character, size = 'md' }: { character: Character;
 /** A plain head-and-shoulders silhouette for the poster photo. */
 function Silhouette() {
   return (
-    <svg viewBox="0 0 100 80" className="wanted-silhouette" aria-hidden="true">
-      <circle cx="50" cy="30" r="16" />
-      <path d="M18,80 Q20,52 50,50 Q80,52 82,80Z" />
+    <svg viewBox="0 0 130 100" preserveAspectRatio="xMidYMax meet" className="wanted-silhouette" aria-hidden="true">
+      <circle cx="65" cy="38" r="20" />
+      <path d="M25,100 Q27,66 65,63 Q103,66 105,100Z" />
     </svg>
   );
 }

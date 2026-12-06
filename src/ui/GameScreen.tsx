@@ -8,6 +8,7 @@ import { getRace } from '../content/races';
 import { fruitName, fruitValue } from '../content/devilFruits';
 import { formatBerries, GENDER_LABELS, RACE_LABELS, REGION_LABELS, STAT_LABELS } from './labels';
 import { WantedPoster } from './WantedPoster';
+import { PortraitPicker } from './PortraitPicker';
 import {
   formatModifier,
   levelForXp,
@@ -29,6 +30,7 @@ export function GameScreen({ game }: { game: GameState }) {
   const ageUp = useGame((s) => s.ageUp);
   const act = useGame((s) => s.act);
   const improve = useGame((s) => s.improve);
+  const setPortrait = useGame((s) => s.setPortrait);
   const ch = game.character;
   const variantName = getRace(ch.race).variants?.find((v) => v.id === ch.raceVariant)?.name;
   const logEnd = useRef<HTMLDivElement>(null);
@@ -44,6 +46,11 @@ export function GameScreen({ game }: { game: GameState }) {
       <aside className="panel space-y-4 p-4">
         <div>
           <WantedPoster character={ch} />
+          {ch.alive && (
+            <div className="mt-3">
+              <PortraitPicker value={ch.portrait} onChange={setPortrait} />
+            </div>
+          )}
           <div className="mt-3 text-sm text-ink-soft">
             Age {ch.age} · Year {game.year}
           </div>

@@ -20,6 +20,8 @@ import { GENDERS, STAT_KEYS, type Gender, type Race, type StatKey } from '../eng
 import { useGame } from '../store/gameStore';
 import { GENDER_LABELS, REGION_LABELS, STAT_LABELS } from './labels';
 import { TraitList } from './TraitList';
+import { PortraitPicker } from './PortraitPicker';
+import { PosterView } from './WantedPoster';
 
 export function CreationScreen() {
   const meta = useGame((s) => s.meta);
@@ -28,6 +30,7 @@ export function CreationScreen() {
   const [lastName, setLastName] = useState('');
   const name = fullName(firstName, lastName);
   const named = firstName.trim() !== '' && lastName.trim() !== '' && hasFirstAndLastName(name);
+  const [portrait, setPortrait] = useState<string | null>(null);
   const [gender, setGender] = useState<Gender>('male');
   const [birthplaceId, setBirthplaceId] = useState('loguetown');
   /** The player's own race pick; a birthplace may override it. */
@@ -210,6 +213,23 @@ export function CreationScreen() {
           )}
         </div>
       </div>
+
+      <section className="flex flex-wrap items-start gap-4">
+        <PosterView
+          name={named ? displayName(name, willOfD) : 'Your name'}
+          bounty={0}
+          alive
+          portrait={portrait}
+          size="sm"
+        />
+        <div className="min-w-48 flex-1">
+          <span className="text-sm font-semibold">Wanted Poster Photo</span>
+          <p className="mt-1 mb-2 text-xs text-ink-soft">
+            Optional. Put your own picture on your wanted poster; you can change it later.
+          </p>
+          <PortraitPicker value={portrait} onChange={setPortrait} />
+        </div>
+      </section>
 
       <section>
         <span className="text-sm font-semibold">Past Life</span>
@@ -489,6 +509,7 @@ export function CreationScreen() {
             willOfD,
             devilFruit: fruitId,
             pastLife: pastLifeId,
+            portrait,
             allocation: alloc,
             seed: randomSeed(),
           })

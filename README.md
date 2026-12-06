@@ -17,7 +17,7 @@ Inspired by choice-driven life sims like BitLife and NarutoLife. Runs entirely i
 - **Devil Fruits** of every type, from Paramecia to Mythical Zoan. A second fruit can be carried, sold or (fatally) eaten.
 - **Past lives**: who you were before you died shapes your start.
 - **D&D-style progression**: 1–30 ability scores with modifiers, d20 checks with advantage and disadvantage, XP and levels, and training that slows down past your natural limits but never stops.
-- **One Piece presentation**: an animated sea chart of the world in the background and a wanted poster for your character.
+- **One Piece presentation**: an animated sea chart of the world in the background and a wanted poster for your character, with your own uploaded photo if you like.
 - **Versioned saves** stored in the browser, with import and export.
 
 ---
@@ -138,6 +138,6 @@ Zip the contents of `dist/` and upload it as an HTML5 project. The build uses re
 
 ## Disclaimer
 
-This is a free, non-commercial fan project. It is not affiliated with or endorsed by Eiichiro Oda, Shueisha, Toei Animation or any other rights holder. *One Piece* and all related names and characters belong to their respective owners. All artwork in this repository is original.
+This is a free, non-commercial fan project. It is not affiliated with or endorsed by Eiichiro Oda, Shueisha, Toei Animation or any other rights holder. *One Piece* and all related names and characters belong to their respective owners. All artwork in this repository, including the world map and the wanted poster, is original and drawn in code.
 
-Fonts: [Pirata One](https://fonts.google.com/specimen/Pirata+One) and [Rye](https://fonts.google.com/specimen/Rye), used under the SIL Open Font License.
+Fonts: [Pirata One](https://fonts.google.com/specimen/Pirata+One) and [Playfair Display](https://fonts.google.com/specimen/Playfair+Display), used under the SIL Open Font License.

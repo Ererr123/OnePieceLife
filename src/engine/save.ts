@@ -8,6 +8,7 @@ import { ACTIONS_PER_YEAR, SAVE_VERSION } from './life';
 import { asiPointsUpTo, BASE_STAT, HUMAN_CAP, levelForXp, STAT_MIN, XP_PER_ACTION, XP_PER_YEAR } from './stats';
 import { DEFAULT_START_AGE } from './timeline';
 import { INITIAL_META } from './meta';
+import { isValidPortrait } from './portrait';
 import {
   FACTIONS,
   GENDERS,
@@ -104,6 +105,10 @@ export function migrateGame(game: GameState | null): GameState | null {
       d.version = 8;
     });
   }
+  // v9 added an optional uploaded wanted-poster photo.
+  if (g.version < 9) {
+    g = { ...g, version: 9, character: { ...g.character, portrait: null } };
+  }
   if (g.version > SAVE_VERSION) {
     throw new Error(`Save is from a newer version (${g.version}) of the game.`);
   }
@@ -156,6 +161,7 @@ const gameSchema = z.looseObject({
     alive: z.boolean(),
     causeOfDeath: z.string().nullable(),
     lifespan: num,
+    portrait: z.string().refine(isValidPortrait, 'portrait is too large or not a JPEG/WebP image').nullable(),
   }),
   worldFlags: flags,
   log: z.array(z.looseObject({ year: num, age: num, text: z.string() })),

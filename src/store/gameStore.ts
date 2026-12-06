@@ -15,6 +15,7 @@ import {
 } from '../engine/life';
 import { endLife, INITIAL_META, newAchievements } from '../engine/meta';
 import { importSave, migratePersisted } from '../engine/save';
+import { setPortrait } from '../engine/portrait';
 import type { GameState, MetaState, NewLifeInput, StatKey } from '../engine/types';
 
 interface Store {
@@ -36,6 +37,8 @@ interface Store {
   improve: (stat: StatKey) => void;
   sellFruit: (index: number) => void;
   eatFruit: (index: number) => void;
+  /** Set (data URL) or remove (null) the wanted-poster photo. */
+  setPortrait: (portrait: string | null) => void;
   finishLife: () => void;
   dismissToasts: () => void;
   loadSave: (json: string) => void;
@@ -120,6 +123,10 @@ export const useGame = create<Store>()(
         eatFruit: (index) => {
           const g = getState().game;
           if (g) commit(eatHeldFruit(g, index));
+        },
+        setPortrait: (portrait) => {
+          const g = getState().game;
+          if (g) setState({ game: setPortrait(g, portrait) });
         },
         improve: (stat) => {
           const g = getState().game;
