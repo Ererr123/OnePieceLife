@@ -18,6 +18,7 @@ Status: **proposal**. Nothing here is implemented yet, except where a section sa
 | 10 | [Endings](10-endings.md) | Path endings, retirement, death, secret endings, the epilogue |
 | 11 | [Build plan](11-build-plan.md) | Engine and schema changes, the Markdown format additions, Workshop tools, phased roadmap, content budget |
 | 12 | [The films](12-films.md) | Strong World (Shiki), Z (Zephyr), Gold (Tesoro), Stampede (Bullet) and Red (Uta) as film arcs on the calendar |
+| 13 | [Butterfly effects](13-butterfly-effects.md) | The canon catalogue: every changeable canon event, how the MC can change it, and the chain of consequences (e.g. saving Kuina) |
 
 ---
 

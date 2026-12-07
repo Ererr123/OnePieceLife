@@ -85,7 +85,7 @@ Example chain: **Arlong is stopped in 1514** (Fish-Man Island destiny) →
 - *Luffy's first bounty* → **altered** (from somewhere else)
 - … and onward: no Nami means a worse navigator through Paradise, which slows every later arc's arrival (a delay modifier).
 
-The engine can't simulate everything. So dependencies are written by hand for the most important chains, and everything else falls back to *as canon*.
+The engine can't simulate everything. So dependencies are written by hand for the most important chains, and everything else falls back to *as canon*. The full list of chains, event by event, is in [13 · Butterfly effects](13-butterfly-effects.md).
 
 ---
 
