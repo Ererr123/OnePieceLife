@@ -22,7 +22,7 @@ Weights are the milestone weights from [05](05-canon.md) (1–10). **K** marks a
 
 > **Kuina dies** · 1513 · Shimotsuki Village, East Blue · *4*
 > **Canon:** Kuina, Koshiro's daughter, has beaten Zoro 2,001 times. She tells him she can never be the greatest because she's a girl. They promise each other that one of them will be the world's greatest swordsman. The next day she dies in a fall down the stairs. Koshiro gives Zoro her sword, the **Wado Ichimonji**. Zoro swears to become the greatest swordsman for both of them.
-> **The MC can:** be at the dojo (a childhood friend, a fellow student) and stop the fall; or, with medicine, save her after it.
+> **Potential changes (ideas):** be at the dojo (a childhood friend, a fellow student) and stop the fall; or, with medicine, save her after it.
 
 **If Kuina lives**, here is how far it goes:
 
