@@ -16,7 +16,8 @@ function nameSize(name: string): string {
 /**
  * The character card as a Marine wanted poster: the poster artwork with the
  * player's photo (or a silhouette), name and bounty laid over it. With no
- * bounty yet the photo is stamped "NOT YET WANTED"; after death, "DECEASED".
+ * bounty yet the bounty line is stamped "NOT YET WANTED"; after death the
+ * photo is stamped "DECEASED".
  */
 export function WantedPoster({ character, size = 'md' }: { character: Character; size?: 'md' | 'lg' }) {
   return (
@@ -45,7 +46,6 @@ export function PosterView({
   size?: 'sm' | 'md' | 'lg';
 }) {
   const wanted = bounty > 0;
-  const stamp = !alive ? 'Deceased' : wanted ? null : 'Not yet wanted';
   return (
     <figure className={`wanted-poster wanted-poster-${size}`}>
       <PosterArt className="wanted-bg" />
@@ -55,12 +55,21 @@ export function PosterView({
         ) : (
           <Silhouette />
         )}
-        {stamp && <div className="wanted-stamp">{stamp}</div>}
+        {!alive && <div className="wanted-stamp">Deceased</div>}
       </div>
       <figcaption className="wanted-name" style={{ fontSize: nameSize(name) }}>
         {name}
       </figcaption>
-      <div className="wanted-bounty">{wanted ? posterBounty(bounty) : '฿ —'}</div>
+      <div className="wanted-bounty">
+        {wanted ? (
+          posterBounty(bounty)
+        ) : alive ? (
+          // No bounty yet: stamped where the bounty would be printed, not over the photo.
+          <span className="wanted-stamp-inline">Not yet wanted</span>
+        ) : (
+          '฿ —'
+        )}
+      </div>
     </figure>
   );
 }

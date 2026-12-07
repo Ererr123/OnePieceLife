@@ -320,6 +320,19 @@ body {
   white-space: nowrap;
   transform: translate(-50%, -50%) rotate(-12deg);
 }
+/* "NOT YET WANTED", stamped on the bounty line in place of the reward. */
+.wanted-stamp-inline {
+  display: inline-block;
+  padding: 0.3cqw 2cqw;
+  border: max(2px, 0.7cqw) solid var(--color-blood);
+  border-radius: 4px;
+  color: var(--color-blood);
+  font-weight: 700;
+  font-size: 5.5cqw;
+  text-transform: uppercase;
+  transform: rotate(-4deg);
+  opacity: 0.9;
+}
 /* Name and bounty sit in the blank space between DEAD OR ALIVE and the small print. */
 .wanted-name {
   position: absolute;
