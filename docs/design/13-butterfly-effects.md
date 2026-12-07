@@ -4,11 +4,13 @@ This is the list of every canon event the MC can change, and **what breaks when 
 
 The idea: almost nothing in One Piece stands on its own. Kuina's death gives Zoro his sword and his promise. Crocodile's defeat opens the Warlord seat that Blackbeard uses to get into Impel Down. The gold from Skypiea pays for the wood the Thousand Sunny is built from. Change one thing and the world downstream changes with it.
 
+> **Ideas for now.** Every change and chain in this catalogue, from the worked example to Egghead, is a brainstorm of things the MC *could* change and what might follow, not settled design. Pick, cut and add to them when the events for each one are written.
+
 ## How to read an entry
 
 > **Event** · date · place · *weight*
 > **Canon:** what happens in the manga.
-> **The MC can:** the ways to change it.
+> **Potential changes (ideas):** ways the MC could change it.
 > **If changed:** the ripples, first-order then downstream (→).
 > **Fate's pull:** *heals* (canon finds another way), *partial* (canon tries once), or *never*.
 
@@ -61,8 +63,6 @@ These are the most explosive cause-and-effect chains in the story. Writers and t
 ---
 
 ## Before the default MC awakens (1486–1505): potential changes (ideas)
-
-> **Ideas for now.** Everything under *Potential changes* in this section and the next is a brainstorm of things the MC *could* change, not settled design. Pick, cut and add to them when the events for each one are written.
 
 These events happen before a default MC awakens (1506), but none of them is completely out of reach. There are two ways in:
 
@@ -122,8 +122,6 @@ These events happen before a default MC awakens (1506), but none of them is comp
 ---
 
 ## Backstory (1506–1521): potential changes (ideas)
-
-The same applies here: the changes and chains below are ideas to build on, not final.
 
 ### 1507 · Corazon joins the Donquixote Pirates · North Blue · *5*
 **Canon:** Doflamingo's brother Rosinante joins as "Corazon", secretly a Marine spy under Sengoku.
@@ -277,17 +275,17 @@ See the [worked example](#worked-example-saving-kuina).
 
 ---
 
-## Act I: Paradise (game 1522–1523)
+## Act I: Paradise (game 1522–1523): potential changes (ideas)
 
 ### January 1522 · Teach kills Thatch · the Moby Dick · *9*
 **Canon:** Teach murders his own commander for the Dark-Dark Fruit, and flees. Ace insists on going after him, against Whitebeard's wishes.
-**The MC can:** be aboard; warn Whitebeard; protect Thatch; kill Teach.
+**Potential changes (ideas):** be aboard; warn Whitebeard; protect Thatch; kill Teach.
 **If changed:** chain 8. **Teach dead** → no Blackbeard Pirates at all → no fifth Emperor, no Impel Down Level 6 escape, no Hachinosu, no Koby kidnapping, no Pirate Island → Act II is *rewritten*.
 **Fate's pull:** *never*.
 
 ### February 1522 · Luffy sets sail; Koby; Zoro; Morgan · Foosha Village, Shells Town · *10 K / 4 / 8 / 3*
 **Canon:** Luffy leaves Foosha in a barrel boat. He frees Koby from Alvida; at Shells Town he frees Zoro (tied up for killing Helmeppo's wolf) and topples Captain Morgan. Koby joins the Marines; Helmeppo follows.
-**The MC can:** sail with Luffy from the start; free Koby or Zoro first; deal with Morgan first.
+**Potential changes (ideas):** sail with Luffy from the start; free Koby or Zoro first; deal with Morgan first.
 **If changed:** **the MC frees Koby** → Koby never meets Luffy → his reason to join the Marines (Luffy's courage) is weaker → **no Koby at Marineford** shouting to stop the war → no SWORD Koby → no Hachinosu rescue. **Morgan deposed early** → Zoro never tied up → see the Kuina example (Zoro joins later). **The MC sails with Luffy** → the MC is crew number two → every arc is *altered*, with the MC's strengths changing who wins which fight.
 **Fate's pull:** *heals* (Koby, Zoro) · *never* (Luffy not sailing).
 
@@ -298,13 +296,13 @@ See the [worked example](#worked-example-saving-kuina).
 
 ### May 1522 · Syrup Village · *5 / 7 / 6*
 **Canon:** Kuro plots to kill Kaya for her fortune. Usopp, Luffy and the crew stop him. Kaya gives them the **Going Merry**. Usopp joins.
-**The MC can:** stop Kuro before Luffy arrives.
+**Potential changes (ideas):** stop Kuro before Luffy arrives.
 **If changed:** chain 4 → **no Going Merry** → the crew sails a stolen or bought ship, with no Klabautermann → Usopp has no ship to fight over in Water 7, and the crew's biggest heartbreak (the Merry's funeral) never happens.
 **Fate's pull:** *partial* (the crew finds a ship).
 
 ### June 1522 · Baratie · *6 / 4 / 7*
 **Canon:** Mihawk cuts Zoro down and tells him to grow strong. Luffy beats Don Krieg. Sanji joins.
-**The MC can:** stop Zoro's duel; fight Mihawk; beat Krieg.
+**Potential changes (ideas):** stop Zoro's duel; fight Mihawk; beat Krieg.
 **If changed:** **no duel** → no vow, no scar → Zoro asks Mihawk to train him in the Two Years with less history → Mihawk may say no. **Krieg wins** (if Luffy isn't there) → the Baratie falls.
 **Fate's pull:** *partial*.
 
@@ -315,7 +313,7 @@ See the [worked example](#worked-example-saving-kuina).
 
 ### August 1522 · Loguetown · *9 / 4 / 4*
 **Canon:** Buggy tries to behead Luffy on Roger's platform; lightning strikes, and Luffy grins. Smoker nearly catches him; Dragon intervenes. Zoro buys the Sandai Kitetsu and gets Yubashiri.
-**The MC can:** save Luffy; help Buggy; help Smoker capture him.
+**Potential changes (ideas):** save Luffy; help Buggy; help Smoker capture him.
 **If changed:** **Luffy executed** → K, canon severed. **Luffy captured by Smoker** → Impel Down, four arcs early → a breakout chain, with the MC as the only rescuer.
 **Fate's pull:** *never*.
 
@@ -356,7 +354,7 @@ See the [worked example](#worked-example-saving-kuina).
 
 ### May–June 1523 · Ace captured at Banaro Island · *9*
 **Canon:** Ace finds Teach, loses, and is handed to the Marines. Teach gets Crocodile's old Warlord seat.
-**The MC can:** fight beside Ace; warn him off.
+**Potential changes (ideas):** fight beside Ace; warn him off.
 **If changed:** **Ace wins or escapes** → no Ace in Impel Down → no Marineford war → Teach has no Warlord seat → no Impel Down entry (chain 2 through another door).
 **Fate's pull:** *never*.
 
@@ -389,7 +387,7 @@ See the [worked example](#worked-example-saving-kuina).
 
 ---
 
-## The Two Years (game November 1523 – October 1525)
+## The Two Years (game November 1523 – October 1525): potential changes (ideas)
 
 ### November 1523 · The 3D2Y message · *7*
 **Canon:** Luffy rings the Ox Bell sixteen times at Marineford's ruins, with "3D2Y" on his arm: the crew is to meet in two years, not three days.
@@ -421,7 +419,7 @@ See 1521.
 
 ---
 
-## Act II: The New World (game November 1525 – mid-1527)
+## Act II: The New World (game November 1525 – mid-1527): potential changes (ideas)
 
 ### December 1525 – January 1526 · Fish-Man Island · *7 / 6 / 5*
 **Canon:** Hody stages his coup; Luffy defeats him, and declares Fish-Man Island under his protection, starting a feud with Big Mom. Shirahoshi is revealed as **Poseidon**, the ancient weapon.
