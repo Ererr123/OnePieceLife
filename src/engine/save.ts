@@ -300,7 +300,19 @@ const gameSchema = z.looseObject({
   }),
   worldFlags: flags,
   log: z.array(z.looseObject({ year: num, month: num.optional(), half: z.union([z.literal(0), z.literal(1)]).optional(), age: num, text: z.string() })),
-  pendingEvent: z.object({ eventId: z.string() }).nullable(),
+  pendingEvent: z
+    .object({
+      eventId: z.string(),
+      previous: z
+        .object({
+          choice: z.string(),
+          result: z.enum(['success', 'failure']).optional(),
+          text: z.string(),
+          effects: z.string(),
+        })
+        .optional(),
+    })
+    .nullable(),
   eventQueue: z.array(z.string()),
   action: activity,
   eventStreak: num.nonnegative(),

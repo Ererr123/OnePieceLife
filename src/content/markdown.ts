@@ -1,5 +1,5 @@
 import { parse as parseYaml } from 'yaml';
-import { FACTIONS, STAT_KEYS, type StatKey } from '../engine/types';
+import { FACTIONS, STAT_KEYS, SUBJECTS, type StatKey } from '../engine/types';
 
 /**
  * Markdown event files: prose first, with a small YAML header for the logic.
@@ -141,6 +141,13 @@ function parseFlagValue(raw: string | undefined): boolean | number | string {
  */
 export function parseEffectsLine(text: string, line: number, into: Record<string, any> = {}): Record<string, any> {
   let body = text;
+  // `next:` names a beat by its title, so like `death:` it takes the rest of the line.
+  // It isn't an effect: textAndEffects moves it onto the outcome.
+  const next = body.match(/(?:^|,)\s*next:\s*(.+)$/i);
+  if (next) {
+    into.next = next[1]!.trim();
+    body = body.slice(0, next.index);
+  }
   const death = body.match(/(?:^|,)\s*death:\s*(.+)$/i);
   if (death) {
     into.death = death[1]!.trim();
@@ -161,7 +168,7 @@ export function parseEffectsLine(text: string, line: number, into: Record<string
       (into.reputation ??= {})[faction] = (into.reputation[faction] ?? 0) + toNumber(m[2]!);
     } else if ((m = token.match(new RegExp(`^(?:฿|berries)\\s*${NUM}$`, 'i')))) {
       into.berries = (into.berries ?? 0) + toNumber(m[1]!);
-    } else if ((m = token.match(new RegExp(`^(health|xp|bounty)\\s*${NUM}$`, 'i')))) {
+    } else if ((m = token.match(new RegExp(`^(health|xp|bounty|morale)\\s*${NUM}$`, 'i')))) {
       const key = m[1]!.toLowerCase();
       into[key] = (into[key] ?? 0) + toNumber(m[2]!);
     } else if ((m = token.match(new RegExp(`^([a-z]+)\\s+progress\\s*${NUM}$`, 'i'))) && STAT_ALIASES[m[1]!.toLowerCase()]) {
@@ -171,6 +178,12 @@ export function parseEffectsLine(text: string, line: number, into: Record<string
     } else if ((m = token.match(new RegExp(`^([a-z]+)\\s*${NUM}$`, 'i'))) && STAT_ALIASES[m[1]!.toLowerCase()]) {
       const stat = STAT_ALIASES[m[1]!.toLowerCase()]!;
       (into.stats ??= {})[stat] = (into.stats[stat] ?? 0) + toNumber(m[2]!);
+    } else if (
+      (m = token.match(new RegExp(`^([a-z_]+)\\s*${NUM}$`, 'i'))) &&
+      (SUBJECTS as readonly string[]).includes(m[1]!.toLowerCase())
+    ) {
+      const subject = m[1]!.toLowerCase();
+      (into.subjects ??= {})[subject] = (into.subjects[subject] ?? 0) + toNumber(m[2]!);
     } else if ((m = token.match(/^(!)?(flag|world):\s*([a-z0-9_]+)\s*(?:=\s*(.+))?$/i))) {
       const key = m[2]!.toLowerCase() === 'flag' ? 'flags' : 'worldFlags';
       (into[key] ??= {})[m[3]!] = m[1] ? false : parseFlagValue(m[4]);
@@ -220,8 +233,12 @@ function yamlValue(src: string, line: number, what: string): unknown {
 const EFFECT_LINE = /^(?:→|->)\s*(.*)$/;
 const DIRECTIVE = /^(requires|check|advantage|disadvantage|effects):\s*(.*)$/i;
 
-/** Splits a block into prose lines and effects (`→ …` and `effects: {…}` lines). */
-function textAndEffects(lines: Line[]): { text: string; effects?: Record<string, any> } {
+/**
+ * Splits a block into prose lines and effects (`→ …` and `effects: {…}` lines).
+ * A `next:` written among the effects comes back separately: it's where a
+ * scene goes, not something that happens to you.
+ */
+function textAndEffects(lines: Line[]): { text: string; effects?: Record<string, any>; next?: string } {
   const prose: Line[] = [];
   let effects: Record<string, any> | undefined;
   for (const l of lines) {
@@ -232,7 +249,12 @@ function textAndEffects(lines: Line[]): { text: string; effects?: Record<string,
     else if (yamlFx) effects = { ...(effects ?? {}), ...(yamlValue(yamlFx[1]!, l.n, 'effects') as object) };
     else prose.push(l);
   }
-  return { text: paragraphs(prose), ...(effects ? { effects } : {}) };
+  const { next, ...rest } = effects ?? {};
+  return {
+    text: paragraphs(prose),
+    ...(Object.keys(rest).length ? { effects: rest } : {}),
+    ...(next ? { next } : {}),
+  };
 }
 
 function parseChoice(title: Line, lines: Line[]): Record<string, unknown> {
@@ -299,7 +321,11 @@ function parseBody(lines: Line[], event: Record<string, unknown>): void {
     while (i < lines.length && !/^##\s+/.test(lines[i]!.text.trim())) block.push(lines[i++]!);
     choices.push(parseChoice(title, block));
   }
-  const { text, effects } = textAndEffects(intro);
+  const { text, effects, next } = textAndEffects(intro);
+  if (next) {
+    const at = intro.find((l) => /next:/i.test(l.text))!;
+    throw new LineError(at.n, '"next:" goes under a choice: it says where that choice leads');
+  }
   event.text = text;
   if (effects) {
     if (choices.length) {
@@ -309,6 +335,42 @@ function parseBody(lines: Line[], event: Record<string, unknown>): void {
     event.effects = effects;
   }
   if (choices.length) event.choices = choices;
+}
+
+const BEAT_HEADING = /^#\s+(.+)$/;
+const BEAT_DIRECTIVE = /^(when|branch):\s*(.*)$/i;
+
+/**
+ * A scene's body: `# Beat title` sections, each with optional `when:` and
+ * `branch:` lines first, then text and `## choices` like an event's.
+ */
+function parseSceneBody(lines: Line[], scene: Record<string, unknown>): void {
+  let i = 0;
+  while (i < lines.length && !BEAT_HEADING.test(lines[i]!.text.trim())) {
+    if (lines[i]!.text.trim()) throw new LineError(lines[i]!.n, `A scene's text goes under a beat: start it with "# Beat title"`);
+    i++;
+  }
+  const beats: Record<string, unknown>[] = [];
+  while (i < lines.length) {
+    const head = lines[i++]!;
+    const beat: Record<string, unknown> = { title: head.text.trim().match(BEAT_HEADING)![1]!.trim() };
+    const block: Line[] = [];
+    while (i < lines.length && !BEAT_HEADING.test(lines[i]!.text.trim())) block.push(lines[i++]!);
+    let j = 0;
+    for (; j < block.length; j++) {
+      const t = block[j]!.text.trim();
+      if (!t) continue;
+      const d = t.match(BEAT_DIRECTIVE);
+      if (!d) break;
+      const value = yamlValue(d[2]!, block[j]!.n, d[1]!);
+      if (d[1]!.toLowerCase() === 'when') beat.conditions = normalizeConditions(value);
+      else beat.branch = value;
+    }
+    parseBody(block.slice(j), beat);
+    beat.choices ??= []; // so a beat with none gets the schema's plain-words message
+    beats.push(beat);
+  }
+  scene.beats = beats;
 }
 
 /** Removes <!-- writer's notes -->, keeping line numbers intact. */
@@ -354,7 +416,8 @@ export function parseEventMarkdown(source: string): ParsedFile {
       }
       if (event.conditions !== undefined) event.conditions = normalizeConditions(event.conditions);
       if ('text' in event) throw new LineError(start, 'Write the event text below the header, not as "text:"');
-      parseBody(body, event);
+      if ('scene' in event) parseSceneBody(body, event);
+      else parseBody(body, event);
       events.push({ raw: event, line: start });
     } catch (e) {
       if (e instanceof LineError) problems.push({ line: e.line, message: e.message });

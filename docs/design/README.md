@@ -1,12 +1,12 @@
 # One Piece Life: Game Loop Design
 
-This folder is the design for the full game loop: monthly turns, the reincarnation openings, birthplace destinies, the eight life paths, the canon tracker, the world, people, power, money, endings, and the major films. Every system in it is described in enough detail to build, and each one ends with a note on how it maps onto the current engine.
+This folder is the design for the full game loop: two-week turns, the reincarnation openings, birthplace destinies, the eight life paths, the canon tracker, the world, people, power, money, endings, and the major films. Every system in it is described in enough detail to build, and each one ends with a note on how it maps onto the current engine.
 
 Status: **proposal**. Nothing here is implemented yet, except where a section says it already exists. Your decisions so far are recorded under [Decisions](#decisions); what's still open is in [Open questions](#open-questions).
 
 | # | Document | What it covers |
 |---|---|---|
-| 01 | [Time and turns](01-time-and-turns.md) | Monthly turns with two half-month slots, activities, autopilot, the stretched canon calendar |
+| 01 | [Time and turns](01-time-and-turns.md) | Two-week turns with one activity each, activities, autopilot (hidden in UI for now), the stretched canon calendar |
 | 02 | [Reincarnation openings](02-openings.md) | The awakening scene for every birthplace, plus overlays for race, past life, Will of D. and a starting fruit |
 | 03 | [Destinies](03-destinies.md) | The big goal tied to each birthplace (stop Crocodile, stop Enel…), with stages, deadlines, and what happens if you ignore it |
 | 04 | [Life paths](04-paths.md) | Marine, Pirate, Civilian, Bounty Hunter, Holy Knight, Revolutionary, Journalist, Freeman: how you are drawn in, how you commit, ranks, endings, exceptions |
@@ -56,9 +56,8 @@ Confirmed by you:
 
 | Term | Meaning |
 |---|---|
-| **Turn** | One month. |
-| **Slot** | Half a month. Each turn has two; activities fill them. |
-| **Activity** | Something you do with a slot: train, study, work, explore, socialize, sail, rest, or a path or destiny action. |
+| **Turn** | Two weeks (half a month), with one activity. |
+| **Activity** | Something you do with a turn: train, study, work, explore, socialize, sail, rest, live, or a path or destiny action. |
 | **Scene** | A chain of events played back to back without time passing (openings, arc climaxes). |
 | **Canon beat** | A dated event in the canon timeline that fires on its own unless its preconditions are broken. |
 | **Milestone** | A tracked canon outcome (e.g. *Crocodile defeated by Luffy*). Its state can be *pending*, *as canon*, *altered*, *prevented* or *broken*. |

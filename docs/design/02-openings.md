@@ -14,9 +14,29 @@ Every birthplace has its own scene. **Overlays** then add extra beats for your r
 - At least one choice per scene should **use your future knowledge** ("You remember what happens to the refugee ship…").
 - **No game-over in the first scene.** The worst a bad choice can do is a lasting wound, a lost ally, a worse start, or a canon change you didn't want.
 - The last beat always ends with an **orientation card**: where you are, who you know, what your memories tell you is coming (the first Foresight entries), and the destiny you've been handed.
-- Overlay beats are slotted in by tag: `after: wake`, `before: end`, and so on (format in [11](11-build-plan.md#scenes)).
+- Overlay beats slot in right after the opening's first beat (format in [Writing events](../WRITING_EVENTS.md#scenes)).
 
 Below, each birthplace lists its **setting**, **beats**, **flags and results**, and how it **hands off** to the destiny.
+
+**Built (placeholders).** Every opening below is one scene in `src/content/events/openings/`, one file per birthplace, plus one overlay scene (`overlays.md`). Beats flow down the file; branches rejoin the main line ([format](../WRITING_EVENTS.md#scenes)). The text is placeholder, to be rewritten in the Workshop. Bonds aren't built yet (Phase 7), so "bond +N" is a flag for now (`met_kohza`, `law_friend`…). Each opening also has one choice that uses a starting Devil Fruit.
+
+### Timeline review (2026-12-08)
+
+Checked against the stretched calendar in [01](01-time-and-turns.md#the-stretched-canon-calendar). Fixed in the text below and in the placeholders:
+
+- **Openings play in your birth month** (any month of 1506, or 1502 for Ohara). Beats tied to a date were reworded. Loguetown's night is an ordinary night, not the anniversary of Roger's execution. Water 7's Aqua Laguna is talked about, not happening. Alabasta has a separate first beat for January, before Vivi is born on 2 February.
+- **Ohara:** Kuzan is a **Vice Admiral** in 1502; he becomes Admiral Aokiji later.
+- **Alabasta:** the Suna Suna Clan forms around **1511** (Vivi's flashback is 11 years before 1522, when she's about 5), so in 1506 Kohza is a small child and there's no clan yet. Toto digs at Yuba only once the drought comes.
+- **Skypiea:** Conis is about **2** in 1506 (19 in 1523) and Wyper about **5** (22 in 1523). The Dial girl is unnamed; Wyper is a boy your age among the Shandia.
+- **Fish-Man Island:** Fisher Tiger has been away for years before his 1509 raid, so the district talks about him instead of meeting him.
+- **Wano:** no **Gifters** in 1506. SMILEs come decades later, so the Beast Pirates are ordinary pirates.
+- **The MC is an orphan:** "your carer" (Flevance), "the old woman who raised you" (Baterilla) and "your guardian" (Mary Geoise) became a doctor, an old woman from the village, and the noble house that took you in.
+
+**Still unconfirmed** (kept, but worth checking before the real text is written): Smoker in Loguetown at 18; the year of Otohime's visit to the Fish-Man District; the Flevance festival; everything in Elbaf (when Saul arrived and whether he teaches, whether King Harald is alive in 1506).
+
+**Decided (2026-12-08):**
+- **Robin's friendship lasts** even if you part ways at the end of the Ohara opening: `robin_ally` stays, and parting sets `ohara_parted_from_robin`.
+- **A Tontatta born in Dressrosa has their own start:** they wake on Green Bit and go on a night supply run into town, then join the human scene at the Colosseum.
 
 ---
 
@@ -33,17 +53,17 @@ Below, each birthplace lists its **setting**, **beats**, **flags and results**, 
    - *Go with her.*
    - *Pull her toward the Tree of Knowledge: "Your mother's in there."* Olvia is inside with Professor Clover. You know she dies, and that Robin never sees her again. (Charisma or Willpower check: Robin gets one last glimpse of her mother; bond with Robin +20. It costs time: Marines close in, and you take a burn, health -10.)
    - *Break away and run on your own.* (Robin's canon escape plays out without you; bond with Robin starts at 0.)
-3. **The giant.** At the beach, Jaguar D. Saul, the giant ex-Vice Admiral, shields Robin, laughing his "dereshishi" laugh to calm her. Then Admiral Aokiji arrives.
+3. **The giant.** At the beach, Jaguar D. Saul, the giant ex-Vice Admiral, shields Robin, laughing his "dereshishi" laugh to calm her. Then Vice Admiral Kuzan (the future Admiral Aokiji) arrives.
    - *Hide behind the rocks.*
-   - *Stand next to Saul.* (Aokiji notices you; later, he lets you go along with Robin. Flag `aokiji_spared_you`.)
+   - *Stand next to Saul.* (Kuzan notices you; later, he lets you go along with Robin. Flag `aokiji_spared_you`.)
    - *Warn Saul, "He'll freeze you!"* Saul fights anyway, as in canon, but your warning gives him a split second. Flag `saul_warned`, which feeds a later Elbaf reveal (Saul survives in canon too; see the Elbaf destiny).
 4. **The refugee ship.** Civilians are crowding onto an evacuation ship. You remember that Vice Admiral Sakazuki destroys it, because one scholar *might* be aboard.
    - *Warn them off the ship* (Charisma, DC 15): a handful of families flee into the hills and survive. Flag `ohara_refugees_saved` (+2 small canon change). They become NPCs: Ohara survivors who later help a Journalist or Revolutionary.
    - *Say nothing and keep running.*
    - *Try to board it anyway* (your memories scream at you not to): a very hard Agility check, DC 25. On failure you're thrown into the water as it sinks: health -40, but alive, and you wash up with Robin.
-5. **Adrift.** Aokiji lets a small boat drift free with Robin in it.
+5. **Adrift.** Kuzan lets a small boat drift free with Robin in it.
    - *Go with Robin.* Flags `robin_ally` and `robin_on_the_run_together`. Your next 20 years are tied to hers: shared bounty pressure, betrayals, shelters. This is the hardest and richest route.
-   - *Let her go alone, and hide on Ohara's far shore until the fleet leaves.* Robin's canon plays out. You keep `ohara_survivor` but not `robin_ally`. A lower-profile start, with a lower bounty pressure modifier.
+   - *Let her go alone, and hide on Ohara's far shore until the fleet leaves.* Robin's canon plays out. You keep `ohara_survivor`, and Robin stays your friend (`robin_ally`) wherever she goes. Flag `ohara_parted_from_robin`. A lower-profile start, with a lower bounty pressure modifier.
 6. **Orientation card.** A 79,000,000 ฿ bounty on a six-year-old. The World Government wants you dead. You can read Poneglyphs (with *History* study). Foresight entries: *Robin joins Baroque Works (1518)*, *Crocodile falls (late 1522)*, *Enies Lobby (1523)*.
 
 **Destiny handed off:** *The Light of Ohara* ([03](03-destinies.md#ohara-the-light-of-ohara)).
@@ -55,7 +75,7 @@ Below, each birthplace lists its **setting**, **beats**, **flags and results**, 
 **Setting.** The White City, two years before it burns. The amber lead that made it rich is poisoning everyone. White patches are showing on your skin. Trafalgar Law is eight; his father is the city's best doctor; his little sister Lami is already sick.
 
 **Beats.**
-1. **White.** You wake in a hospital bed. A doctor with tired eyes is checking the white patches on your arm. He tells your carer it's "probably nothing." The memories come, and you know exactly what it is, and that Flevance is quarantined and burned in two years.
+1. **White.** You wake in a hospital bed. A doctor with tired eyes is checking the white patches on your arm. He calls them "probably nothing." The memories come, and you know exactly what it is, and that Flevance is quarantined and burned in two years.
 2. **The doctor's son.** A sharp-eyed boy with a spotted hat is reading medical books by the window. Law.
    - *Talk to him about the sickness.* (Bond with Law +10; Intellect check: he's impressed that you know symptoms most adults don't. Flag `law_friend`.)
    - *Ask the doctor what amber lead does.* (He doesn't know yet, and the government doctors keep telling him not to worry.)
@@ -83,9 +103,9 @@ Below, each birthplace lists its **setting**, **beats**, **flags and results**, 
    - *Trip the pirate.* (Agility check: Smoker nods at you. Bond with Smoker +10; marine affinity +.)
    - *Help the pirate hide.* (Pirate affinity +, and a friend in the pirate underworld)
    - *Stay out of it.*
-4. **Anniversary night.** Every year on the anniversary of Roger's death, drunks argue over what he meant. An old man claims he was there.
+4. **The tavern.** That night, drunks argue over what Roger meant. An old man claims he was there.
    - *Ask about Roger's last words.* (Lore, and a small chance of meeting someone who knew the Roger Pirates)
-   - *Climb the platform at night.* (Flag `stood_on_the_platform`, which pays off when Luffy is nearly executed there)
+   - *Climb the platform in the dark.* (Flag `stood_on_the_platform`, which pays off when Luffy is nearly executed there)
 5. **Orientation card.** Foosha Village is a short voyage away. Luffy leaves in February 1522. Foresight entries: *Buggy's execution attempt and the lightning (August 1522)*, *Smoker vs. Luffy*, *Dragon in Loguetown*.
 
 **Destiny handed off:** *The Town of the Beginning and the End* ([03](03-destinies.md#loguetown-the-town-of-the-beginning-and-the-end)).
@@ -97,7 +117,7 @@ Below, each birthplace lists its **setting**, **beats**, **flags and results**, 
 **Setting.** A quiet island with a terrible recent past. After Roger's death the Marines combed it for his child and killed newborns and pregnant women. You were born in 1500, right in that hunt. Your mother hid your birth and did not survive it.
 
 **Beats.**
-1. **The grave.** You wake beside a small grave on a cliff above the sea. The old woman who raised you says it belongs to "a brave woman named Rouge, who carried her child for twenty months." The memories come. You know whose child that was.
+1. **The grave.** You wake beside a small grave on a cliff above the sea. An old woman from the village says it belongs to "a brave woman named Rouge, who carried her child for twenty months." The memories come. You know whose child that was.
 2. **The hunt.** The old woman shows you your mother's hiding place: a cellar under the floorboards.
    - *Ask about your mother.* (Morale -, Willpower +1; flag `mother_hid_you`)
    - *Ask about Rouge's son.* ("Taken away by a Marine with a fist like a cannonball." Garp. Flag `knows_ace_with_garp`.)
@@ -116,9 +136,9 @@ Below, each birthplace lists its **setting**, **beats**, **flags and results**, 
 **Setting.** A peaceful desert kingdom. On 2 February the royal family celebrates the birth of Princess Nefertari Vivi. Crocodile is a Warlord, and a hero in waiting.
 
 **Beats.**
-1. **Fireworks.** You wake on a rooftop in Alubarna as fireworks go off for the princess's birth. The memories come: this princess, this kingdom, and the drought that will nearly kill it.
-2. **The boy with the goggles.** A boy named Kohza, from Yuba's well-digging family, drags you into his gang (the Suna Suna Clan, kids playing heroes).
-   - *Join his gang.* (Bond with Kohza +15; flag `suna_suna_clan`. Kohza later leads the rebellion: this bond can stop it.)
+1. **Fireworks.** You wake on a rooftop in Alubarna; the capital is in love with its new princess. (Born in January, you wake while it's still waiting for her.) The memories come: this princess, this kingdom, and the drought that will nearly kill it.
+2. **The boy.** A boy about your age named Kohza is shouting at a palace guard. (The Suna Suna Clan, his gang with Vivi, comes around 1511.)
+   - *Make friends with him.* (Flag `kohza_friend`. Kohza later leads the rebellion: this friendship can stop it.)
    - *Head to the palace gates for a look at the King.* (Meet Captain Chaka or Pell; marine-style affinity +)
 3. **The water seller.** In a market, an old man (Toto, Kohza's father) talks about the canals and the rain.
    - *Ask him how the kingdom gets its rain.* (Intellect: you learn how normal rainfall looks, which matters later when it stops.)
@@ -141,8 +161,8 @@ Below, each birthplace lists its **setting**, **beats**, **flags and results**, 
 3. **The battleship boy.** Cutty Flam is building battleships and selling them to anyone who pays.
    - *Help him.* (Bond with Franky +10; engineering)
    - *Warn him: one of those ships will be used to frame Tom.* (He doesn't believe you. Flag `franky_warned`, which matters in 1514.)
-4. **Aqua Laguna.** The yearly tidal wave hits the city. Everyone shelters.
-   - *Help Iceburg move the townspeople to high ground.* (Bond with Iceburg +10; city reputation)
+4. **Aqua Laguna.** Marks on the shipyard wall show where the yearly tidal wave reached. Iceburg is planning how to get the townspeople to high ground next time.
+   - *Help Iceburg with the plan.* (Flag `met_iceburg`)
    - *Ride it out in the shipyard with Tom.* (Tom tells you about "a ship that sails to the end of the world.")
 5. **Orientation card.** In 1514 Spandam frames Tom and he is sent to Enies Lobby. CP9 goes undercover in Galley-La in 1517. Foresight entries: *Pluton's blueprints*, *Enies Lobby (May–June 1523)*.
 
@@ -156,11 +176,11 @@ Below, each birthplace lists its **setting**, **beats**, **flags and results**, 
 
 **Beats.**
 1. **Cloud.** You wake on the soft cloud of Angel Beach. The memories come, and you know who conquers this sky in 1516.
-2. **The Dial.** A girl about your age (Conis, a little older) shows you how a Tone Dial records the sound of the sea.
+2. **The Dial.** A girl about your age shows you how a Tone Dial records the sound of the sea.
    - *Learn about Dials.* (Engineering subject; flag `has_dial` already set)
    - *Ask about the Blue Sea.* (Lore)
 3. **Upper Yard.** From the edge of the cloud you see the giant forest, and Shandia warriors slipping into it.
-   - *Sneak into Upper Yard.* (Agility check: you meet Wyper as a young warrior, and he spares you. Flag `met_wyper`.)
+   - *Sneak into Upper Yard.* (Agility check: Shandia warriors catch you and let you go; Wyper, a boy your age, is with them. Flag `met_wyper`.)
    - *Visit God Gan Fall's temple.* (He's riding Pierre, his winged horse. Flag `met_gan_fall`.)
 4. **The war.** You overhear adults say the Shandia are "savages."
    - *Argue with them.* (Charisma: a seed of reconciliation. Flag `skypiea_peace_seed`.)
@@ -199,9 +219,9 @@ Below, each birthplace lists its **setting**, **beats**, **flags and results**, 
    - *Shield the queen.* (Endurance check: you take the rock. Otohime cries for you, as she does. Bond with Otohime +20; flag `otohime_shielded`.)
    - *Find the thrower.* (It's a boy with sharp teeth: Hody. Flag `hody_marked`.)
    - *Watch.* (She falls and keeps talking anyway. Your memories put a date on her death: 1514.)
-3. **Fisher Tiger.** A huge red fishman passes through the district, buying climbing gear.
-   - *Talk to him.* (Bond +10; he tells you not to hate humans. Flag `met_fisher_tiger`.)
-   - *Ask to go with him.* ("Too young." Flag `asked_tiger`.)
+3. **Fisher Tiger.** The older kids brag about the district's hero, an adventurer who hasn't come home in years.
+   - *Ask where he went.* (Nobody knows. Flag `heard_of_fisher_tiger`.)
+   - *Say he'll come back a hero.* (You know he will, in 1509.)
 4. **Orientation card.** Fisher Tiger raids Mary Geoise in 1509 and dies in 1512, refusing human blood. Otohime is shot in 1514. That same year Arlong takes Cocoyasi in East Blue. Foresight entries: *Hody's coup (January 1526)*, *Shirahoshi is born (1508)*.
 
 **Destiny handed off:** *Sun and Sea* ([03](03-destinies.md#fish-man-island-sun-and-sea)).
@@ -216,7 +236,7 @@ Below, each birthplace lists its **setting**, **beats**, **flags and results**, 
 1. **Silk.** The memories come, and with them horror: you know what you are.
    - *Recoil from the slave.* (Your household notices; a whisper starts about the "odd child." Celestial affinity -.)
    - *Play the part.* (Nothing happens. For now.)
-2. **The household.** Your guardian, a minor noble, shows off a recent "purchase": three sisters from an island of warrior women. The Boa sisters. *(Half the time it's a neighbouring family that owns them instead, rolled at birth. The choices below still work, with harder checks.)*
+2. **The household.** The noble house that took you in shows off a recent "purchase": three sisters from an island of warrior women. The Boa sisters. *(Half the time it's a neighbouring family that owns them instead, rolled at birth. The choices below still work, with harder checks.)*
    - *Be secretly kind to them.* (Bond with Hancock +15, a hidden flag, and a terrible risk: being caught triggers punishment events.)
    - *Ignore them.* (Canon)
    - *Order them treated well, as the noble you are.* (Charisma: it works, oddly. Your guardian thinks it's a whim. Flag `kind_master`.)
@@ -235,6 +255,7 @@ Below, each birthplace lists its **setting**, **beats**, **flags and results**, 
 
 **Beats.**
 1. **Flowers.** You wake in a field of sunflowers. A tiny figure is running away with your bread. The memories come.
+   *A Tontatta instead wakes under a leaf on Green Bit, and beat 2 becomes **the bread run**: the older Tontatta cross to Dressrosa at night to "borrow" from the humans. Go (Agility: flag `tontatta_raider`), or leave a gift for what you take (flag `tontatta_gift`).*
 2. **The thief.** A Tontatta dwarf.
    - *Follow it.* (Agility check: you find the dwarves' route to Green Bit. Flag `tontatta_friend`.)
    - *Leave it a gift.* (They leave you one back. Flag `tontatta_gift`.)
@@ -296,7 +317,7 @@ Below, each birthplace lists its **setting**, **beats**, **flags and results**, 
 2. **The kind man.** A cheerful, ragged man gives you rice. He's Shimotsuki Yasuie, the disgraced lord, living as "Tonoyasu."
    - *Thank him.* (Bond with Yasuie +15; flag `yasuie_friend`. You know Orochi executes him in 1526.)
    - *Ask why a lord lives here.* (He laughs and changes the subject.)
-3. **The Beast Pirates.** Gifters swagger through town.
+3. **The Beast Pirates.** Beast Pirates swagger through town. (No Gifters yet: SMILEs come much later.)
    - *Hide.*
    - *Steal from them.* (Agility check: berries and a flag `beast_pirate_grudge`)
 4. **The Kozuki name.** An old woman whispers that Oden's family will return in twenty years.

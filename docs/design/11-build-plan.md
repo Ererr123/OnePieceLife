@@ -1,6 +1,6 @@
 # 11 · Build plan
 
-How to get from today's engine (yearly turns, 3 actions, events gated by year and flags) to the game in documents 01–10. It follows the project's existing approach: **build each system as a skeleton first, prove it with fixture-based tests, then fill in content.**
+This document turns the design in documents `01`–`10` into engineering work. Phase 1 (clock) and Phase 1b (growth core) are built; Phases 2–9 extend the engine from there. It follows the project's existing approach: **build each system as a skeleton first, prove it with fixture-based tests, then fill in content.**
 
 ## Where the engine is today
 
@@ -10,9 +10,10 @@ How to get from today's engine (yearly turns, 3 actions, events gated by year an
 | Character | Stats (1–30), training, XP, level, ASIs, health, berries, bounty, 3 reputations, fruit, flags, lifespan, portrait | `engine/types.ts`, `engine/stats.ts` |
 | Content | Markdown events (YAML header, choices, checks, `→` effects), Zod schema, strict loader, birthplaces, races, past lives, fruits | `content/*` |
 | Conditions | age, year, region, birthplace, race, gender, Will of D., stats, bounty, berries, flags, world flags, fruit | `content/schema.ts`, `engine/conditions.ts` |
-| Effects | stats, health, berries, bounty, reputation, flags, world flags, XP, fruit, death | `engine/effects.ts` |
+| Effects | stats, health, morale, subjects, berries, bounty, reputation, flags, world flags, XP, fruit, death | `engine/effects.ts` |
+| Scenes | One file entry per scene (`scene: opening` or `overlay`), `# Beat` sections that flow in order, `when:` and `branch:` on beats, `next: <beat title>` to jump; all 14 openings and the overlays as placeholders | `engine/life.ts` (`startOpening`), `content/events/openings/` |
 | Tools | Event Workshop at `/#workshop` (browse, test character, play, coverage) | `src/workshop/` |
-| Save | Version 12, Zustand persist into IndexedDB, migrations | `engine/save.ts` |
+| Save | Version 16, Zustand persist into IndexedDB, migrations | `engine/save.ts` |
 
 Everything in this plan **extends** these. Nothing gets thrown away.
 
@@ -125,40 +126,9 @@ trigger: beat          # a canon beat (fires on its date)
 
 ### Scenes
 
-A scene is a set of events linked with `next:` on choices, played in one go with no time passing. The opening for Ohara would start like this:
+A scene is one file entry: a header with `scene:`, then a `# Beat` section per beat. Choices flow on to the next beat down the file; `→ next: <beat title>` jumps, `branch: true` beats are only reached by a jump, and `when:` on a beat skips it unless it passes. The full format, with the Ohara opening as the example, is in [Writing events](../WRITING_EVENTS.md#scenes).
 
-```markdown
----
-id: ohara_wake
-title: Smoke
-scene: opening_ohara
-tone: story
----
-You wake on a library floor, choking. The roof is on fire.
-Memories crash in: another life, your death, and *this* place.
-You know the name Ohara. You know what today is.
-
-## Run for the door
-→ next: ohara_the_girl
-
-## Grab the nearest book
-→ subject: history +5
-→ flag: ohara_book_saved
-→ next: ohara_the_girl
-
-## Shout for help
-check: charisma DC 10
-
-### Success
-A scholar hears you and carries you out.
-→ next: ohara_the_girl
-
-### Failure
-A Marine hears you first.
-→ next: ohara_marine_finds_you
-```
-
-**Overlays** use `insert: { scene: opening_*, after: wake }` plus normal conditions (`race: [lunarian]`), so race, past-life, Will of D. and fruit overlays slot in without editing every birthplace scene.
+**Overlays** are a `scene: overlay` file whose beats (each with its own `when:`) slot into every opening right after its first beat, so race, past-life, Will of D. and fruit beats need no edits to the birthplace scenes.
 
 ### Destinies and quests
 
@@ -241,7 +211,7 @@ requires: { milestone: { crocodile_free: as_canon } }
 
 ## Roadmap
 
-**Phase 1 is built** (save v10). Where it differs from the plan above:
+**Phase 1 (clock, now save v16) and Phase 1b (growth core, v12) are built.** Where the current build differs from the early plan above:
 
 - **No separate `slots`.** You pick one action and it stays picked; you change it whenever you like.
 - **Two-week turns (save v13, 2026-12-08).** Each turn runs one action, so a month is still two. Events can fire in either turn (one at most); momentum and a little healing close the month. The character sheet (click the wanted poster) shows appearance, every score, skills, relationships and background, and is where you change your photo.
@@ -249,16 +219,17 @@ requires: { milestone: { crocodile_free: as_canon } }
 - **`location` waits for Phase 2** (Places and travel).
 - **Activities so far:** train (6 stats), study (10 subjects, no teacher needed yet), odd jobs (8+), dock work (10+), live, rest. Explore and socialize come with islands and people.
 - **Events with choices queue:** if two events fire and the first asks a question, the second waits until it's answered.
+- **Scenes and openings came before Phase 2 (2026-12-08).** The scene runner from Phase 3 is built: a scene is one entry whose beats flow down the file, with `next:` for branches that rejoin, overlays slotted in after an opening's first beat, and an opening that plays when a life begins, with no time passing. Every birthplace has a placeholder opening, checked against the calendar ([02](02-openings.md#timeline-review-2026-12-08)), to be rewritten in the Workshop. There's no separate `scene` state: a scene runs on the existing pending event and event queue, so no save change was needed. The Workshop lists each scene as one entry and plays it beat by beat. Not built yet: the orientation card's Foresight entries (plain text until Phase 4).
 - **No living costs (save v16, 2026-12-08).** Upkeep, lifestyles and dojo fees were removed as not fun ([09](09-economy.md#no-living-costs-decided-2026-12-08)).
 
 Each phase ends with working, tested code and a playable build. Content beyond a single reference example per phase waits until its systems are proven.
 
 | Phase | Builds | Reference content | Tests |
 |---|---|---|---|
-| **1. Monthly clock** | Date, slots, activities (existing ones moved over), month tick, birthdays, fatigue and morale, autopilot, the v10 migration | Existing events keep working | Clock and birthday rollover; autopilot stop rules; migration from v9 fixtures |
+| **1. Clock** *(built)* | Two-week turns, single action (no fallback), birthdays, fatigue and morale, autopilot (engine), v10–v16 migrations | Existing events keep working | Clock and birthday rollover; autopilot stop rules; migrations |
 | **1b. Growth core** *(built)* | Training regimens, momentum, teachers (dojos), fight growth (opponent factor), street fights, `progress` effects, save v12 ([15](15-growth.md#build-order)) | One dojo per region; generated street-fight opponents | The pace table in 15 as fixtures |
 | **2. Places and travel** | Islands, location, voyages, sea events, ships (basic) | ~20 islands (the birthplaces, East Blue, Paradise's main route) | Route rules (Log Pose, Red Line, Calm Belt); voyage durations |
-| **3. Scenes and openings** | Scene runner, `next:` links, overlays, orientation card | **The Ohara opening**, complete | Scene graph validation; overlay insertion |
+| **3. Scenes and openings** *(runner built; openings are placeholders)* | Scene runner, `next:` links, overlays, orientation card | **The Ohara opening**, complete | Scene graph validation; overlay insertion |
 | **4. Canon engine** | Calendar, beats, milestones, world tick, dependencies, fate's pull, divergence, Foresight, tracker UI | **East Blue** arcs as data | Canon-only simulation; dependency propagation; fidelity maths |
 | **5. Destinies** | Quest schema, stages, windows and deadlines, the destiny journal | **Alabasta** destiny, complete | Stage progression; deadline expiry; outcome milestones |
 | **6. Paths** | Affinity, Crossroads, commit, transfers, ranks, path activities, salaries | **Marine** path, complete | Commit locks; transfer rules; forced Crossroads at 18 |

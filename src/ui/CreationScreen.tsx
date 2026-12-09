@@ -26,6 +26,7 @@ import { GENDER_LABELS, REGION_LABELS, STAT_LABELS } from './labels';
 import { TraitList } from './TraitList';
 import { PortraitPicker } from './PortraitPicker';
 import { PosterView } from './WantedPoster';
+import { onArrowGroupKeyDown } from './a11y';
 
 export function CreationScreen() {
   const meta = useGame((s) => s.meta);
@@ -205,7 +206,7 @@ export function CreationScreen() {
         </div>
         <div>
           <span className="text-sm font-semibold">Gender</span>
-          <div className="mt-1 flex gap-2" role="radiogroup" aria-label="Gender">
+          <div className="mt-1 flex gap-2" role="radiogroup" aria-label="Gender" onKeyDown={onArrowGroupKeyDown}>
             {GENDERS.map((g) => {
               const selected = effectiveGender === g;
               return (
@@ -306,7 +307,7 @@ export function CreationScreen() {
           Who you were before you died. You wake up an orphan in this world: every bond you have here, you make
           yourself.
         </p>
-        <div className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-3" role="radiogroup" aria-label="Past life">
+        <div className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-3" role="radiogroup" aria-label="Past life" onKeyDown={onArrowGroupKeyDown}>
           {PAST_LIVES.map((p) => {
             const selected = pastLifeId === p.id;
             const affordable = selected || pastLifeAffordable(p.id);
@@ -594,9 +595,9 @@ export function CreationScreen() {
 }
 
 /** A stand-in character for the look preview: an ordinary body (build comes from training). */
-const creationPreview = {
+const creationPreview: Pick<Parameters<typeof describeAppearance>[0], 'stats'> = {
   stats: { strength: 12, agility: 12, endurance: 12, intellect: 10, charisma: 10, willpower: 10 },
-} as unknown as Parameters<typeof describeAppearance>[0];
+};
 
 /** Month chips, then a calendar of that month's days. Nothing picked means rolled at birth. */
 function BirthdayPicker({
@@ -612,7 +613,7 @@ function BirthdayPicker({
 }) {
   return (
     <div className="mt-2 space-y-2">
-      <div className="flex flex-wrap gap-1" role="radiogroup" aria-label="Birth month">
+      <div className="flex flex-wrap gap-1" role="radiogroup" aria-label="Birth month" onKeyDown={onArrowGroupKeyDown}>
         {[0, ...MONTH_SHORT.map((_, i) => i + 1)].map((m) => (
           <button
             key={m}
@@ -636,7 +637,7 @@ function BirthdayPicker({
           >
             Random day
           </button>
-          <div className="grid grid-cols-7 gap-1" role="radiogroup" aria-label="Birth day">
+          <div className="grid grid-cols-7 gap-1" role="radiogroup" aria-label="Birth day" onKeyDown={onArrowGroupKeyDown}>
             {Array.from({ length: daysInMonth(month) }, (_, i) => i + 1).map((d) => (
               <button
                 key={d}

@@ -1,5 +1,5 @@
 import { produce } from 'immer';
-import type { Content } from '../content/loader';
+import type { Beat, Content, Scene } from '../content/loader';
 import { getBirthplace } from '../content/birthplaces';
 import { getRace, getVariant } from '../content/races';
 import { raceConflict, resolveRace } from '../content/compatibility';
@@ -50,7 +50,9 @@ import {
   SUBJECTS,
   type ActivityId,
   type Character,
+  type ChoiceOutcome,
   type GameState,
+  type PendingEvent,
   type MetaState,
   type NewLifeInput,
   type Race,
@@ -256,7 +258,7 @@ export function newLife(input: NewLifeInput, meta: MetaState): GameState {
   });
   if (fruit) {
     pushLog(state, {
-      text: `Not long after, you find a strange swirled fruit you recognize at once: the ${fruit.name}. It tastes horrible. You eat every bite.${
+      text: `Just before the memories came, you ate a strange swirled fruit. Now you recognize it: the ${fruit.name}.${
         fruit.canonUser ? ` In the story you remember, ${fruit.canonUser} ate this fruit. Not anymore.` : ''
       }`,
       tone: 'story',
@@ -282,6 +284,7 @@ function isEligible(state: GameState, e: GameEvent): boolean {
   return true;
 }
 
+/** Events that can fire on a turn of their own right now (scene beats never do: they aren't in `content.events`). */
 export function eligibleEvents(state: GameState, content: Content): GameEvent[] {
   return content.events.filter((e) => isEligible(state, e));
 }
@@ -317,6 +320,80 @@ function fireEvent(state: GameState, event: GameEvent): void {
     text: `${event.title}: ${event.text}${fx ? ` (${fx})` : ''}`,
     tone: event.tone ?? 'normal',
   });
+}
+
+// ── Scenes ───────────────────────────────────────────────────────
+
+/**
+ * Where a scene flows from beat `index` on: the first beat that isn't a
+ * branch and can play (its conditions pass, and it hasn't played yet).
+ */
+function flowFrom(state: GameState, scene: Scene, index: number): Beat | undefined {
+  return scene.beats.slice(index).find((b) => !b.branch && isEligible(state, b));
+}
+
+/** The opening this character's life starts with: the first one (in file order) whose conditions pass. */
+export function openingFor(state: GameState, content: Content): Scene | undefined {
+  return content.scenes.find((s) => s.kind === 'opening' && checkConditions(state, s.conditions) && flowFrom(state, s, 0));
+}
+
+/**
+ * Plays the life's opening scene, if one fits: the awakening at six
+ * (docs/design/02-openings.md). Time doesn't pass until it's over.
+ */
+export function startOpening(prev: GameState, content: Content): GameState {
+  if (prev.pendingEvent || !prev.character.alive) return prev;
+  const opening = openingFor(prev, content);
+  if (!opening) return prev;
+  return produce(prev, (state) => {
+    fireEvent(state, flowFrom(state, opening, 0)!);
+    finalizeDeath(state);
+  });
+}
+
+/**
+ * Starts any scene now, ignoring the scene's own conditions (Event Workshop).
+ * An overlay scene plays each of its beats that fits the character.
+ */
+export function forceScene(prev: GameState, content: Content, sceneId: string): GameState {
+  const scene = content.scenesById.get(sceneId);
+  if (!scene) return prev;
+  return produce(prev, (state) => {
+    state.pendingEvent = null;
+    state.eventQueue = [];
+    if (scene.kind === 'overlay') state.eventQueue.push(...scene.beats.filter((b) => isEligible(state, b)).map((b) => b.id));
+    else {
+      const first = flowFrom(state, scene, 0);
+      if (first) fireEvent(state, first);
+    }
+    drainQueue(state, content);
+    finalizeDeath(state);
+  });
+}
+
+/** Overlay beats that fit this character and haven't played yet. */
+function overlayBeats(state: GameState, content: Content): string[] {
+  return content.scenes
+    .filter((s) => s.kind === 'overlay' && checkConditions(state, s.conditions))
+    .flatMap((s) => s.beats.filter((b) => isEligible(state, b)).map((b) => b.id));
+}
+
+/**
+ * Mutates a draft: after a choice in `beat`, queues where its scene goes,
+ * ahead of anything else: the `next:` beat if there is one (or, if that
+ * can't play, the flow after it), else the following beat. Leaving an
+ * opening's first beat also slots in the overlays (each plays once).
+ * Overlay beats just hand back to the scene they interrupted.
+ */
+function continueScene(state: GameState, content: Content, beat: Beat, next: string | undefined): void {
+  const scene = content.scenesById.get(beat.scene);
+  if (!scene || scene.kind === 'overlay') return;
+  const jump = next ? content.beats.get(next) : undefined;
+  const target =
+    jump && isEligible(state, jump) ? jump : flowFrom(state, scene, scene.beats.indexOf(jump ?? beat) + 1);
+  const queue = scene.kind === 'opening' ? overlayBeats(state, content) : [];
+  if (target) queue.push(target.id);
+  state.eventQueue.unshift(...queue);
 }
 
 // ── The turn ─────────────────────────────────────────────────────
@@ -363,8 +440,7 @@ interface TurnReport {
 }
 
 /**
- * Mutates a draft: one two-week turn, in the order of docs/design/01
- * ("Anatomy of a month"): the turn's activity, the world (nothing yet),
+ * Mutates a draft: one two-week turn: the turn's activity, the world (nothing yet),
  * events; then, if it closes the month, momentum and the month's healing, and the
  * calendar turns and the birthday checks run if it's your birth month.
  */
@@ -533,6 +609,38 @@ export interface AdvanceResult {
   stop: StopReason;
 }
 
+function isTargetReached(mode: AdvanceMode, s: GameState, turns: number, months: number): boolean {
+  switch (mode.kind) {
+    case 'turns':
+      return turns >= Math.max(1, Math.floor(mode.count));
+    case 'months':
+      return months >= Math.max(1, Math.floor(mode.count));
+    case 'date':
+      return compareDates(s.date, mode.date) >= 0;
+    case 'birthday':
+      return turns >= 12 * TURNS_PER_MONTH;
+    case 'event':
+      return turns >= AUTOPILOT_LIMIT;
+  }
+}
+
+function turnStopReason(
+  ch: Character,
+  report: TurnReport,
+  before: { asi: number; health: number; open: number; bedridden: number },
+  mode: AdvanceMode,
+): StopReason | null {
+  if (ch.health <= 0 || !ch.alive) return 'dead';
+  if (report.events > 0) return 'event';
+  if (report.injured) return 'injured';
+  if (ch.bedridden > before.bedridden) return 'collapsed';
+  if (ch.health < HURT_HEALTH && before.health >= HURT_HEALTH) return 'hurt';
+  if (ch.asiPoints > before.asi) return 'asi';
+  if (availableActivities(ch).length > before.open) return 'unlocked';
+  if (mode.kind === 'birthday' && report.birthday) return 'done';
+  return null;
+}
+
 /**
  * Lets turns pass, doing the chosen action, until the mode's target or until something
  * needs the player (docs/design/01, "Autopilot"). The turns collapse into one
@@ -547,20 +655,6 @@ export function advance(prev: GameState, content: Content, mode: AdvanceMode): A
   const state = produce(prev, (s) => {
     const rng = new Rng(s.rngState);
     const ch = s.character;
-    const reached = (): boolean => {
-      switch (mode.kind) {
-        case 'turns':
-          return turns >= Math.max(1, Math.floor(mode.count));
-        case 'months':
-          return months >= Math.max(1, Math.floor(mode.count));
-        case 'date':
-          return compareDates(s.date, mode.date) >= 0 && s.half === 0;
-        case 'birthday':
-          return turns >= 12 * TURNS_PER_MONTH;
-        case 'event':
-          return turns >= AUTOPILOT_LIMIT;
-      }
-    };
     // Quiet turns are summed up in chunks; a chunk ends where a turn logs
     // something of its own (an event, a birthday), so the log reads in order.
     let chunkFrom = s.date;
@@ -571,7 +665,7 @@ export function advance(prev: GameState, content: Content, mode: AdvanceMode): A
     const turnStamp = () => (chunkDone.length === 1 ? { half: chunkHalf } : {});
     let chunkDone: ActivityId[] = [];
     let lastDate = s.date;
-    while (!reached()) {
+    while (!isTargetReached(mode, s, turns, months)) {
       // An action you can't do (too hurt, too young) waits for the player to pick another.
       if (ch.bedridden === 0 && blockedReason(ch, s.action)) {
         stop = 'blocked';
@@ -627,16 +721,11 @@ export function advance(prev: GameState, content: Content, mode: AdvanceMode): A
         chunkStart = snapshot(ch);
         chunkDone = [];
       }
-      if (ch.health <= 0 || !ch.alive) stop = 'dead';
-      else if (report.events > 0) stop = 'event';
-      else if (report.injured) stop = 'injured';
-      else if (ch.bedridden > before.bedridden) stop = 'collapsed';
-      else if (ch.health < HURT_HEALTH && before.health >= HURT_HEALTH) stop = 'hurt';
-      else if (ch.asiPoints > before.asi) stop = 'asi';
-      else if (availableActivities(ch).length > before.open) stop = 'unlocked';
-      else if (mode.kind === 'birthday' && report.birthday) stop = 'done';
-      else continue;
-      break;
+      const reason = turnStopReason(ch, report, before, mode);
+      if (reason !== null) {
+        stop = reason;
+        break;
+      }
     }
     if (stop === 'done' && mode.kind === 'event' && turns >= AUTOPILOT_LIMIT) stop = 'limit';
     if (chunkDone.length > 0) {
@@ -753,10 +842,12 @@ export function resolveChoice(
     const rng = new Rng(state.rngState);
     let outcome: Outcome;
     let tag = '';
+    let result: ChoiceOutcome['result'];
     if (choice.check) {
       const ok = force ? force === 'success' : rng.chance(checkChance(state, choice.check));
       outcome = ok ? choice.check.success : choice.check.failure;
       tag = ok ? ' [success]' : ' [failure]';
+      result = ok ? 'success' : 'failure';
     } else {
       outcome = choice.result!;
     }
@@ -769,8 +860,16 @@ export function resolveChoice(
     state.pendingEvent = null;
     state.rngState = rng.state;
     finalizeDeath(state);
+    const beat = content.beats.get(event.id);
+    if (beat && state.character.alive) continueScene(state, content, beat, outcome.next);
     drainQueue(state, content);
     finalizeDeath(state);
+    // Whatever comes straight after (the scene's next beat) shows what this choice did.
+    // (Read it fresh: TypeScript still thinks it's the null set above.)
+    const next = state.pendingEvent as PendingEvent | null;
+    if (next && (outcome.text || fx || result)) {
+      next.previous = { choice: choice.text, ...(result ? { result } : {}), text: outcome.text, effects: fx };
+    }
   });
 }
 
@@ -828,7 +927,7 @@ export function spendAsi(prev: GameState, stat: StatKey): GameState {
 
 // ── Planning ─────────────────────────────────────────────────────
 
-export { ACTIVITIES, availableActivities, canDo } from './activities';
+export { ACTIVITIES, availableActivities } from './activities';
 
 /** What a new life starts out doing. */
 export const DEFAULT_ACTION: ActivityId = 'live';

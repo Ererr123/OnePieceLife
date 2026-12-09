@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import {
   blockedReason,
   EXHAUSTED_FATIGUE,
@@ -10,7 +10,7 @@ import {
 import { ActivityPicker } from './ActivityPicker';
 import { combatRating, momentumBonus, powerTier, TEACHER_LABELS } from '../engine/growth';
 import { formatBirthday, formatStamp, formatTurn } from '../engine/clock';
-import { CharacterSheet } from './CharacterSheet';
+const CharacterSheet = lazy(() => import('./CharacterSheet').then((m) => ({ default: m.CharacterSheet })));
 import { FACTIONS, STAT_KEYS, SUBJECTS, type GameState, type StatKey, type Teacher } from '../engine/types';
 import { useGame } from '../store/gameStore';
 import { EventModal } from './EventModal';
@@ -179,7 +179,11 @@ export function GameScreen({ game }: { game: GameState }) {
       </main>
 
       {game.pendingEvent && <EventModal game={game} />}
-      {sheetOpen && <CharacterSheet game={game} onClose={() => setSheetOpen(false)} />}
+      {sheetOpen && (
+        <Suspense fallback={null}>
+          <CharacterSheet game={game} onClose={() => setSheetOpen(false)} />
+        </Suspense>
+      )}
     </div>
   );
 }
@@ -220,8 +224,9 @@ function TurnPanel({ game }: { game: GameState }) {
 
       {!inBed && ch.fatigue >= EXHAUSTED_FATIGUE && action.strenuous && (
         <p className="rounded-md bg-blood/10 px-3 py-2 text-xs">
-          You're exhausted ({Math.round(ch.fatigue)} fatigue): training gives a quarter of its usual progress, and at 100 you'll
-          collapse and spend a month in bed.
+          You're exhausted ({Math.round(ch.fatigue)} fatigue):{' '}
+          {regimen ? 'training gives a quarter of its usual progress, and at ' : 'at '}
+          100 you'll collapse and spend a month in bed.
         </p>
       )}
       {!inBed && ch.fatigue > TIRED_FATIGUE && ch.fatigue < EXHAUSTED_FATIGUE && action.strenuous && (

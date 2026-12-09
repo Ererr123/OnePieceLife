@@ -51,7 +51,7 @@ The header is the part between the two `---` lines.
 | `title` | yes | Shown at the top of the event. |
 | `when` | | Conditions: when the event can happen (see [Conditions](#conditions)). Leave it out for "any time". |
 | `tone` | | `story`, `good`, `bad` or `normal`. Story events get a gold border. |
-| `priority` | | `true` makes it a story beat: when eligible, it fires that month, ahead of any random event. |
+| `priority` | | `true` makes it a story beat: when eligible, it fires that turn, ahead of any random event. |
 | `once` | | `true` means it happens at most once per life. |
 | `cooldown` | | Minimum years between repeats (repeating events wait at least 1 year, i.e. 12 months, anyway). |
 | `weight` | | How likely a random event is compared with others (default 10). Ignored for priority events. |
@@ -186,6 +186,8 @@ Effects go on a line starting with `→` (or `->`), separated by commas. You can
 | Stats | `strength +1`, `int -2` |
 | Training progress | `strength progress +40` (toward the next point; meaningful at any score) |
 | Health (0–100) | `health -20` |
+| Morale (0–100) | `morale +10` |
+| Study subjects (0–100) | `history +5`, `sea_lore +3` (any [subject id](#ids-you-can-use)) |
 | Experience | `xp +50` (levels up and grants ability score improvements) |
 | Money | `berries +1,000` or `฿ +1,000` |
 | Bounty | `bounty +5,000,000` |
@@ -197,6 +199,7 @@ Effects go on a line starting with `→` (or `->`), separated by commas. You can
 | Carry a fruit uneaten | `hold fruit: un_un` |
 | Give away a carried fruit | `give away fruit` |
 | Death | `death: Drowned off Reverse Mountain` (put it last; the rest of the line is the cause) |
+| Jump to a beat (scenes only) | `next: In the Water` (a beat title; put it last; see [Scenes](#scenes)) |
 
 The full YAML form also works if you need it: `effects: { stats: { strength: 1 }, flags: { met: true } }`.
 
@@ -256,8 +259,69 @@ The Workshop's test character shows every flag a character starts with.
 | Fruit types | `paramecia`, `special_paramecia`, `logia`, `zoan`, `ancient_zoan`, `mythical_zoan` |
 | Stats | `strength`, `agility`, `endurance`, `intellect`, `charisma`, `willpower` |
 | Factions | `marines`, `pirates`, `revolutionaries` |
+| Subjects | `navigation`, `medicine`, `shipwrighting`, `cooking`, `history`, `engineering`, `cartography`, `music`, `law`, `sea_lore` |
 
 A misspelled id is reported as an error, so you'll know straight away.
+
+---
+
+## Scenes
+
+A **scene** is a chain of beats played back to back with no time passing, written as **one file entry**: one header, then a `# heading` for each beat. The openings at age six are scenes, one per birthplace.
+
+```markdown
+---
+id: opening_ohara
+title: Ohara, 1502
+scene: opening
+tone: story
+when: { birthplace: ohara }
+---
+
+# Smoke
+You wake on a library floor, choking.
+
+## Run for the door
+
+## Grab the nearest book
+→ history +5, flag: ohara_book_saved
+
+# The Girl
+when: { race: human }
+Outside, a dark-haired girl grabs your wrist.
+
+## Go with her
+
+## Try to board the ship
+check: agility DC 25
+### Success
+You make it.
+### Failure
+→ next: In the Water
+
+# In the Water
+branch: true
+The ship goes down with you on it.
+
+## Swim
+→ health -40
+
+# Adrift
+Kuzan lets a small boat drift free.
+
+## Begin
+```
+
+- **The header:** `scene: opening` (plays when a life begins, if `when` passes) or `scene: overlay` (see below). `id`, `title`, `tone` and `when` work as for events.
+- **Beats:** each `# Beat title` starts a beat: its text, then `##` choices exactly like an event's. Every beat needs at least one choice; the last beat usually has a single `## Begin`.
+- **The flow:** after a choice, the scene moves on to the **next beat down the file**. You only write `→ next: Beat title` to jump somewhere else. It takes the beat's title and the rest of the line, so put it last.
+- **`when:`** on the line under a beat's title: the beat plays only if it passes; otherwise the flow skips it. Use it for variations, like the Tontatta's own start in Dressrosa or Alabasta's January beat.
+- **`branch: true`:** the normal flow passes this beat by; only a `next:` leads into it. When it's done, the flow carries on to the next beat below it, so a branch rejoins the main line by itself.
+- **Seeing what happened:** the next beat opens with a box showing the choice just made, its outcome text, whether a check passed or failed, and its effects. The last beat's outcome goes to the life log, like an event's.
+- **Overlays:** a `scene: overlay` file's beats slot into **every** opening, right after its first beat. Each beat whose `when` passes plays once, in the order written (past life, Will of D., starting fruit, race). Overlay beats can't use `next:`.
+- **Checked for you:** a `next:` that matches no beat title, a `branch` nothing leads to, two beats with the same title, a beat with no choices, and a `next:` in an ordinary event are all errors.
+- **In the Workshop** a scene is one entry: you see every beat in order, where each choice leads, and **▶ Play scene** runs it on the test character.
+- **The openings** live in `src/content/events/openings/`, one file per birthplace plus `overlays.md`. They're placeholders, written to be replaced.
 
 ---
 
@@ -291,13 +355,13 @@ Run `npm run workshop`, or start the game with `npm run dev` and choose **Menu �
   - Search every event and filter by file. Click a file name to open it in VS Code at the right line.
   - See each event's conditions ticked or crossed for the test character, and each check's odds.
   - Press **▶ Play** to run the event in a game window. Checks get **Roll**, **✓ Success** and **✗ Failure** buttons, so you can read both branches. Afterwards it lists exactly what changed.
-- **Test character** (right side): birthplace, race, age and month (the date follows from them; the test character's birthday is in January), stats, money, fruit and flags. Tick **Can fire** above the event list to see only events that could fire for them this month.
+- **Test character** (right side): birthplace, race, age and month (the date follows from them; the test character's birthday is in January), stats, money, fruit and flags. Tick **Can fire** above the event list to see only events that could fire for them this turn.
 - **Coverage tab:**
   - Events no character can ever reach.
   - Flags that are checked but never set (usually a typo), and flags set but never checked.
   - A year-by-year timeline next to canon events (a `date` window counts in every year it touches).
 - **Problems:** a mistake in any file shows at the top with its file and line. While you're writing, the game skips the broken event instead of crashing. The tests and `npm run build` refuse to pass until it's fixed.
-- **Template:** **Copy new-event template** puts a ready-to-fill event on your clipboard.
+- **Templates:** **Copy new-event template** and **Copy new-scene template** put a ready-to-fill event or scene on your clipboard.
 
 ---
 

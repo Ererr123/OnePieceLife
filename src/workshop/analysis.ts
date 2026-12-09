@@ -243,7 +243,9 @@ export function flagReport(content: Content): { flags: FlagReport; worldFlags: F
   const set = { flags: new Map<string, string[]>(), worldFlags: new Map<string, string[]>() };
   for (const name of creationFlags()) addUse(set.flags, name, 'creation');
 
-  for (const e of content.events) {
+  // Scene beats set and check flags too (the openings set most of the early ones).
+  const everything = [...content.events, ...content.beats.values()];
+  for (const e of everything) {
     for (const c of allConditions(e)) {
       for (const k of [...Object.keys(c?.flags ?? {}), ...(c?.notFlags ?? [])]) addUse(read.flags, k, e.id);
       for (const k of [...Object.keys(c?.worldFlags ?? {}), ...(c?.notWorldFlags ?? [])]) addUse(read.worldFlags, k, e.id);
@@ -256,7 +258,7 @@ export function flagReport(content: Content): { flags: FlagReport; worldFlags: F
 
   // A condition that only asks for a flag to be unset/false is satisfiable without anything setting it.
   const needsSetting = (kind: 'flags' | 'worldFlags', name: string) =>
-    content.events.some((e) =>
+    everything.some((e) =>
       allConditions(e).some((c) => {
         const v = c?.[kind]?.[name];
         return v !== undefined && v !== false;
@@ -288,12 +290,13 @@ export function timelineCoverage(content: Content, from = DEFAULT_BIRTH_YEAR, to
   /** Events with no year (or age) limit: they can fire in any year. */
   undated: GameEvent[];
 } {
-  const undated = content.events.filter((e) => !e.conditions?.year && !e.conditions?.date);
+  const events = content.events;
+  const undated = events.filter((e) => !e.conditions?.year && !e.conditions?.date);
   const years: YearCoverage[] = [];
   for (let year = from; year <= to; year++) {
     years.push({
       year,
-      dated: content.events.filter((e) => {
+      dated: events.filter((e) => {
         const y = e.conditions?.year;
         const d = e.conditions?.date;
         if (!y && !d) return false;

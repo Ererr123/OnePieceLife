@@ -10,6 +10,7 @@ import { kill } from './effects';
 import {
   STAT_KEYS,
   SUBJECTS,
+  SUBJECT_NAMES,
   type ActivityId,
   type Character,
   type GameState,
@@ -54,18 +55,7 @@ export const TRAIN_LABELS: Record<StatKey, string> = {
   willpower: 'Meditation',
 };
 
-export const SUBJECT_NAMES: Record<Subject, string> = {
-  navigation: 'Navigation',
-  medicine: 'Medicine',
-  shipwrighting: 'Shipwrighting',
-  cooking: 'Cooking',
-  history: 'History',
-  engineering: 'Engineering',
-  cartography: 'Cartography',
-  music: 'Music',
-  law: 'Law and politics',
-  sea_lore: 'Sea lore',
-};
+export { SUBJECT_NAMES };
 
 export const ACTIVITIES: ActivityDef[] = [
   ...STAT_KEYS.map(
@@ -156,7 +146,7 @@ export function availableActivities(ch: Character): ActivityDef[] {
   return ACTIVITIES.filter((a) => isOpen(ch, a));
 }
 
-/** Why you can't do this right now, or null if you can. Being tired never blocks: it just pays less. */
+/** Whether you can do this right now. */
 export function blockedReason(ch: Character, id: ActivityId): string | null {
   const a = ACTIVITIES_BY_ID.get(id);
   if (!a) return 'Unknown activity.';
@@ -164,11 +154,6 @@ export function blockedReason(ch: Character, id: ActivityId): string | null {
   if (a.needsTeacher && ch.teacher === 'self') return 'You need a dojo to spar at.';
   if (a.strenuous && ch.health < HURT_HEALTH) return `You're too badly hurt (health under ${HURT_HEALTH}). Rest or take it easy until you heal.`;
   return null;
-}
-
-/** Whether you can do this right now. */
-export function canDo(ch: Character, id: ActivityId): boolean {
-  return blockedReason(ch, id) === null;
 }
 
 /** What a turn did, for the month's bookkeeping. */
@@ -217,7 +202,7 @@ function train(state: GameState, stat: StatKey, progress: number): void {
 }
 
 /**
- * Mutates a draft: does two weeks of an activity. Routine results are
+ * Mutates a draft: does two weeks of an activity. Turn results are
  * left to the autopilot summary; only notable things are logged here (breaking a
  * natural limit, an injury, collapsing).
  */

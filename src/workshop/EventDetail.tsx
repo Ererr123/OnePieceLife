@@ -81,21 +81,22 @@ export function EventDetail({
   );
 }
 
-function Effects({ text }: { text: string }) {
+export function Effects({ text }: { text: string }) {
   return text ? <p className="mt-1 font-mono text-xs text-sea">→ {text}</p> : null;
 }
 
-function OutcomeView({ label, outcome, tone }: { label?: string; outcome: Outcome; tone?: 'good' | 'bad' }) {
+function OutcomeView({ label, outcome, tone, goesTo }: { label?: string; outcome: Outcome; tone?: 'good' | 'bad'; goesTo?: (o: Outcome) => string | null }) {
   return (
     <div className={`border-l-2 pl-3 ${tone === 'good' ? 'border-moss' : tone === 'bad' ? 'border-blood' : 'border-ink/20'}`}>
       {label && <p className={`text-xs font-bold uppercase ${tone === 'good' ? 'text-moss' : 'text-blood'}`}>{label}</p>}
       <p className="text-sm whitespace-pre-line">{outcome.text || <em className="text-ink-soft">(no text)</em>}</p>
       {outcome.effects && <Effects text={describeEffects(outcome.effects)} />}
+      {goesTo && <p className="mt-0.5 text-xs text-ink-soft">⤷ {goesTo(outcome) ?? 'the scene ends'}</p>}
     </div>
   );
 }
 
-function ChoiceView({ choice, state }: { choice: Choice; state: GameState | null }) {
+export function ChoiceView({ choice, state, goesTo }: { choice: Choice; state: GameState | null; goesTo?: (o: Outcome) => string | null }) {
   const requires = state ? explainConditions(state, choice.requires) : [];
   const shown = !state || checkConditions(state, choice.requires);
   const check = choice.check;
@@ -124,13 +125,13 @@ function ChoiceView({ choice, state }: { choice: Choice; state: GameState | null
             {check.disadvantage && ' · has disadvantage conditions'}
           </p>
           <div className="mt-2 space-y-2">
-            <OutcomeView label="Success" tone="good" outcome={check.success} />
-            <OutcomeView label="Failure" tone="bad" outcome={check.failure} />
+            <OutcomeView label="Success" tone="good" outcome={check.success} goesTo={goesTo} />
+            <OutcomeView label="Failure" tone="bad" outcome={check.failure} goesTo={goesTo} />
           </div>
         </>
       ) : (
         <div className="mt-2">
-          <OutcomeView outcome={choice.result!} />
+          <OutcomeView outcome={choice.result!} goesTo={goesTo} />
         </div>
       )}
     </section>

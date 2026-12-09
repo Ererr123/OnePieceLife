@@ -1,12 +1,24 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ACHIEVEMENTS } from '../engine/meta';
 import { exportSave } from '../engine/save';
 import { useGame } from '../store/gameStore';
+import { useDialogFocus } from './a11y';
 
 export function Menu({ onClose }: { onClose: () => void }) {
-  const { game, meta, loadSave, hardReset } = useGame();
+  const game = useGame((s) => s.game);
+  const meta = useGame((s) => s.meta);
+  const loadSave = useGame((s) => s.loadSave);
+  const hardReset = useGame((s) => s.hardReset);
   const fileInput = useRef<HTMLInputElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
   const [error, setError] = useState<string | null>(null);
+
+  useDialogFocus(dialogRef);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
 
   const download = () => {
     const blob = new Blob([exportSave(game, meta)], { type: 'application/json' });
@@ -29,7 +41,7 @@ export function Menu({ onClose }: { onClose: () => void }) {
 
   return (
     <div className="fixed inset-0 z-30 flex items-center justify-center bg-sea-deep/70 p-4" onClick={onClose}>
-      <div className="panel max-h-[90vh] w-full max-w-md space-y-5 overflow-y-auto p-6" onClick={(e) => e.stopPropagation()}>
+      <div ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Menu" className="panel max-h-[90vh] w-full max-w-md space-y-5 overflow-y-auto p-6" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between">
           <h2 className="font-display text-2xl font-bold">Menu</h2>
           <button className="btn" onClick={onClose}>✕</button>

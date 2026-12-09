@@ -36,7 +36,6 @@ Three kinds, each with **stages**. Every stage is earned through training progre
 | **Sense** | Feel presences nearby; dodge bonus | Blindfold training (Kuja, Skypiea Mantra), a mentor |
 | **Read** | Predict attacks; big dodge bonus; sense emotions | Hundreds of fights; Rayleigh, Gan Fall |
 | **Future sight** | See a few seconds ahead; enemies lose surprise; huge advantage against those without it | A Katakuri-class fight, deep training |
-| **Voice of All Things** (special) | Hear sea kings, Poneglyphs, ancient weapons. Knowledge and story, no combat bonus | Rare; Will of D. and a special event chain |
 
 ### Armament Haki (Busoshoku)
 
@@ -66,6 +65,10 @@ Even if you have it, you won't know until an **awakening** event: a moment of ex
 | **Awakened** | Uncontrolled bursts in crises; knocks out weaker people |
 | **Controlled** | Knock out anyone well below your tier on purpose; intimidation |
 | **Infused** | Coat attacks with Conqueror's Haki; the top tier of power |
+
+## The Voice of All Things
+
+Its own special power: **not a kind of Haki, and not tied to the Will of D.** You hear sea kings, Poneglyphs and the ancient weapons. It's knowledge and story, with no combat bonus. How a character comes to have it is undecided.
 
 ## Fighting styles
 

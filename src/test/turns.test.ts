@@ -19,7 +19,7 @@ import {
 } from '../engine/appearance';
 import { formatStamp, formatTurn } from '../engine/clock';
 import { blockedReason, EXHAUSTED_FATIGUE, HURT_HEALTH } from '../engine/activities';
-import { advance, advanceTurn, DEFAULT_ACTION, newLife, SAVE_VERSION, setAction, STOP_MESSAGES } from '../engine/life';
+import { advance, advanceTurn, DEFAULT_ACTION, newLife, SAVE_VERSION, setAction, setTeacher, STOP_MESSAGES } from '../engine/life';
 import { INITIAL_META } from '../engine/meta';
 import { migrateGame, validateSave } from '../engine/save';
 import { GENDERS, RACES, type GameState } from '../engine/types';
@@ -266,5 +266,40 @@ describe('save migrations v12 → v14', () => {
   it('rejects a save with an impossible look', () => {
     const bad = produce(freshLife(), (d) => void (d.character.appearance.adultHeight = 5));
     expect(() => validateSave(bad, INITIAL_META)).toThrow(/appearance/);
+  });
+
+  it('v16 strips lifestyle and carerUntil from v15 saves', () => {
+    const base = freshLife();
+    const v15 = {
+      ...base,
+      version: 15,
+      character: { ...base.character, lifestyle: 'modest', carerUntil: 16 },
+    } as unknown as GameState;
+    const g = migrateGame(v15)!;
+    expect(g.version).toBe(SAVE_VERSION);
+    expect('lifestyle' in g.character).toBe(false);
+    expect('carerUntil' in g.character).toBe(false);
+    expect(() => validateSave(g, INITIAL_META)).not.toThrow();
+  });
+});
+
+describe('date autopilot and dojo regressions', () => {
+  it('advance to current or past date from mid-month does not overshoot', () => {
+    const mid = advanceTurn(freshLife(), EMPTY_CONTENT);
+    expect(mid.half).toBe(1);
+    const same = advance(mid, EMPTY_CONTENT, { kind: 'date', date: mid.date });
+    expect(same.turns).toBe(0);
+    expect(same.state.date).toEqual(mid.date);
+    const past = advance(mid, EMPTY_CONTENT, { kind: 'date', date: { year: mid.date.year - 1, month: 1 } });
+    expect(past.turns).toBe(0);
+    expect(past.state.date).toEqual(mid.date);
+  });
+
+  it('leaving a dojo resets spar action to rest', () => {
+    const atDojo = setAction(setTeacher(freshLife(), 'dojo'), 'spar');
+    expect(atDojo.action).toBe('spar');
+    const left = setTeacher(atDojo, 'self');
+    expect(left.character.teacher).toBe('self');
+    expect(left.action).toBe('rest');
   });
 });

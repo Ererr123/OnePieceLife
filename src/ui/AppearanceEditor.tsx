@@ -9,6 +9,7 @@ import {
   type Option,
 } from '../engine/appearance';
 import type { Appearance, Gender, Race } from '../engine/types';
+import { onArrowGroupKeyDown } from './a11y';
 
 /** Pick a look: colour swatches, hairstyle chips and a height slider. Used at creation and on the character sheet. */
 export function AppearanceEditor({
@@ -64,7 +65,7 @@ function Swatches({ label, options, value, onChange }: { label: string; options:
   return (
     <div>
       <Heading label={label} picked={options.find((o) => o.id === value)?.label} />
-      <div className="mt-2 flex flex-wrap gap-2" role="radiogroup" aria-label={label}>
+      <div className="mt-2 flex flex-wrap gap-2" role="radiogroup" aria-label={label} onKeyDown={onArrowGroupKeyDown}>
         {options.map((o) => {
           const selected = o.id === value;
           return (
@@ -76,7 +77,7 @@ function Swatches({ label, options, value, onChange }: { label: string; options:
               aria-label={o.label}
               title={o.label}
               onClick={() => onChange(o.id)}
-              className={`h-8 w-8 rounded-full border-2 shadow-sm transition hover:scale-110 ${
+              className={`h-8 w-8 rounded-full border-2 shadow-sm transition hover:scale-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-straw ${
                 selected ? 'border-blood ring-2 ring-straw ring-offset-1 ring-offset-parchment' : 'border-ink/30'
               }`}
               style={{ background: o.swatch }}
@@ -92,7 +93,7 @@ function Chips({ label, options, value, onChange }: { label: string; options: Op
   return (
     <div>
       <Heading label={label} />
-      <div className="mt-2 flex flex-wrap gap-1.5" role="radiogroup" aria-label={label}>
+      <div className="mt-2 flex flex-wrap gap-1.5" role="radiogroup" aria-label={label} onKeyDown={onArrowGroupKeyDown}>
         {options.map((o) => {
           const selected = o.id === value;
           return (

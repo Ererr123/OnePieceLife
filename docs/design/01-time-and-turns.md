@@ -25,64 +25,63 @@ The loop is two-week turns (`GameState.half`, `runTurn`, `advance` with `turns`,
 
 ---
 
-## Anatomy of a month
+## Anatomy of a turn
 
 ```
-┌───────────── Month start ─────────────┐
-│ 1. Scheduled scenes fire              │  canon beats at your location, destiny deadlines, birthday
-│ 2. Plan: pick 2 slots (or autopilot)  │  activities filtered by age, location, path, health
-│ 3. Early-month slot resolves          │  may trigger an activity event ("while training…")
-│ 4. Late-month slot resolves           │
-│ 5. World tick                         │  off-screen canon beats, NPC moves, prices, bounty review
-│ 6. Event check                        │  priority queue (below), at most 2 events
-│ 7. Month's end                        │  a little healing, morale drifts toward 50 (no living costs)
-│ 8. Monthly report                     │  what changed, what's coming (Foresight), new rumors
+┌───────────── Turn start (2 weeks) ────┐
+│ 1. Scheduled scenes fire              │  canon beats at your location, destiny deadlines
+│ 2. Pick 1 action (kept until changed) │  activities filtered by age, location, path, health
+│ 3. Action resolves                    │  may trigger an activity event ("while training…")
+│ 4. World tick                         │  off-screen canon beats, NPC moves, prices, bounty review
+│ 5. Event check                        │  priority queue (below), at most 1 event per turn
+│ 6. Month's end (after 2nd turn)       │  +2 health, morale drifts toward 50, momentum, birthday
+│ 7. Turn report                        │  what changed, what's coming (Foresight), new rumors
 └───────────────────────────────────────┘
 ```
 
-### Event priority each month
+### Event priority each turn
 
-Events are pulled from these queues in order. A month shows **at most two** events, so the player isn't flooded. Anything that doesn't fit waits, except random events, which are simply dropped.
+Events are pulled from these queues in order. A turn shows **at most one** event (up to two per month), so the player isn't flooded. Anything that doesn't fit waits, except random events, which are simply dropped.
 
 1. **Forced scenes:** canon beats happening *where you are*, destiny deadlines, a path's mandatory summons (e.g. "Report to Marineford"). These always play.
 2. **Destiny steps** whose conditions are now met.
 3. **Path events:** missions, promotions, crew trouble.
 4. **Relationship events:** a friend in trouble, a rival's challenge, a mentor's test.
 5. **Location events:** things that happen on this island.
-6. **Random events:** the general pool, at about a 35% chance in a normal month, lower in childhood and higher while at sea.
+6. **Random events:** the general pool, at about a 17.5% chance per turn (`RANDOM_EVENT_CHANCE = 0.175`), halved in childhood and higher while at sea.
 
-**Quiet months:** after two months in a row with events, the third month's random chance halves. This stops the feed from becoming a slot machine.
+**Quiet turns:** after four turns in a row with events (`QUIET_AFTER = 4`), the random chance halves. This stops the feed from becoming a slot machine.
 
 ### Birthdays
 
-Each character gets a **birth month**, picked at creation or rolled. On it you age a year, and the yearly checks run: old age, Amber Lead Syndrome, a mermaid's tail splitting at 30, and so on.
+Each character gets a **birthday** (day, month, year), picked at creation or rolled. On your birth month you age a year, and the yearly checks run: old age, Amber Lead Syndrome, a mermaid's tail splitting at 30, and so on.
 
 ---
 
 ## Activities
 
-Activities are the core verbs: **train, study, work, explore, socialize, sail, rest, live**, plus whatever your path and destiny add. Each entry lists how many slots it takes, a short description, and what unlocks it.
+Activities are the core verbs: **train, study, work, explore, socialize, sail, rest, live**, plus whatever your path and destiny add. Each entry lists how many two-week turns it takes, a short description, and what unlocks it.
 
 ### Always available (age 6+)
 
-| Activity | Slots | Effect | Notes |
+| Activity | Turns | Effect | Notes |
 |---|---|---|---|
-| **Train (stat)** | 1 | Training progress for one ability score (the current system) plus XP | Children progress slower (`CHILD_PROGRESS`). Raises fatigue. |
-| **Study (subject)** | 1 | Progress in a *subject* (see below), plus a little Intellect training | Needs a teacher, a book, or a library for most subjects |
+| **Train (stat)** | 1 | Training progress for one ability score (regimen + partner at half) plus XP | Children progress slower (`CHILD_PROGRESS`). 0 fatigue. |
+| **Study (subject)** | 1 | Progress in a *subject* (see below), plus a little Intellect training | Needs a teacher, a book, or a library for most subjects (later) |
 | **Explore** | 1 | Discover places, items, people and secrets on the current island; raises its *exploration %* | Each island has its own discoveries; rare finds (Devil Fruits, treasure, hidden Poneglyphs) are gated by exploration % |
 | **Socialize** | 1 | Spend time with someone you know (bond +) or meet someone new here | The main way to build relationships ([07](07-people.md)) |
-| **Rest** | 1 | Recover fatigue and health | Two rest slots heal much faster |
-| **Live** | 1 | Hobbies, wandering, enjoying life: restores *morale*, can trigger slice-of-life events | The "just live" option. Freemen and Civilians gain extra from it. |
+| **Rest** | 1 | Recover fatigue (−40) and health (+8, plus +3 full-rest bonus) | |
+| **Live** | 1 | Hobbies, wandering, enjoying life: restores *morale* (+12) and lowers fatigue (−20), can trigger slice-of-life events | The "just live" option. Freemen and Civilians gain extra from it. |
 
 ### Unlocked by age and circumstance
 
-| Activity | Slots | Unlocks | Effect |
+| Activity | Turns | Unlocks | Effect |
 |---|---|---|---|
-| **Work (job)** | 1–2 | Age 10+ (odd jobs from 8) and a job available here | Wages each month; job XP; some jobs teach a subject (shipwright, cook, doctor) |
+| **Work (job)** | 1 | Age 10+ (odd jobs from 8) and a job available here | Wages each turn; job XP; some jobs teach a subject (shipwright, cook, doctor) |
 | **Train (Haki)** | 1 | A Haki *awakening*, or a mentor who can open it | Haki progress ([08](08-power.md#haki)) |
 | **Train (style)** | 1 | Know a fighting style, or have a teacher | Style mastery ([08](08-power.md#fighting-styles)) |
 | **Train (fruit)** | 1 | Have eaten a Devil Fruit | Fruit mastery; the path to awakening ([08](08-power.md#devil-fruits)) |
-| **Spar** | 1 | Someone to spar with (a friend, crewmate, mentor) | Combat XP, bond +, a small injury chance |
+| **Spar** | 1 | Someone to spar with (a dojo, friend, crewmate, mentor) | Combat XP, bond +, a small injury chance |
 | **Crime** | 1 | Age 10+ | Steal, smuggle, brawl: berries now, bounty and reputation later |
 | **Hunt bounties** | 1–2 | Bounty Hunter path, or uncommitted at 16+ | Track and fight a wanted target ([04](04-paths.md#bounty-hunter)) |
 | **Set sail** | 2+ | Own a boat or have passage | Starts a voyage ([06](06-world.md#travel)) |
@@ -110,7 +109,7 @@ Subjects are separate from the six ability scores. They are 0–100 skills that 
 
 ### Fatigue, morale and health
 
-- **Fatigue (0–100):** training, work and fighting raise it; resting and the end of each month lower it. Above 70, training gives less progress and injuries get likelier. At 100 you collapse and spend the next two turns in bed.
+- **Fatigue (0–100):** sparring (+2), dock work (+4) and street fights (+10) raise it; *Live a little* (−20) and *Rest* (−40) lower it (nothing recovers on its own at month-end). Past 70, training gives half progress; from 85, a quarter. At 100 you collapse (−10 health) and spend the next two turns in bed.
 - **Morale (0–100):** living, friends and victories raise it; loss, grind, imprisonment and loneliness lower it. Low morale means worse checks and depression events. High morale unlocks inspired choices.
 - **Health (0–100):** as now. Injuries heal over months, and a doctor speeds that up. Some wounds leave lasting conditions (a lost limb, a scar, a weakened heart).
 
@@ -120,13 +119,13 @@ Subjects are separate from the six ability scores. They are 0–100 skills that 
 
 Each phase changes what you can do and how many events happen, so childhood moves fast and adulthood is dense.
 
-| Phase | Ages | Slots and pace | What changes |
+| Phase | Ages | Pace | What changes |
 |---|---|---|---|
 | **Awakening** | 6 | The opening scene ([02](02-openings.md)) | No time passes during the scene |
-| **Childhood** | 6–11 | 2 slots; random events at half rate; autopilot recommended | Train, study, explore, socialize, live, odd jobs. Path affinity starts to build. Destiny early stages. |
-| **Youth** | 12–15 | 2 slots; normal rates | Work, crime, sparring, mentors. The first Crossroads can appear. Marines take recruits from about 13. |
-| **Adult** | 16+ | 2 slots; normal rates; sailing alone is allowed | Everything. The final Crossroads comes at 18 if you haven't committed. |
-| **Elder** | 50+ (race-dependent) | 2 slots | Stats slowly decline unless trained; early retirement unlocks ([10](10-endings.md)) |
+| **Childhood** | 6–11 | 2 turns/month (1 action/turn); random events at half rate | Train, study, explore, socialize, live, odd jobs. Path affinity starts to build. Destiny early stages. |
+| **Youth** | 12–15 | 2 turns/month; normal rates | Work, crime, sparring, mentors. The first Crossroads can appear. Marines take recruits from about 13. |
+| **Adult** | 16+ | 2 turns/month; normal rates; sailing alone is allowed | Everything. The final Crossroads comes at 18 if you haven't committed. |
+| **Elder** | 50+ (race-dependent) | 2 turns/month | Stats slowly decline unless trained; early retirement unlocks ([10](10-endings.md)) |
 
 Long-lived races (fishmen, giants, merfolk, buccaneers) reach the Elder phase later, scaled by lifespan.
 
@@ -138,7 +137,7 @@ Autopilot is the most important quality-of-life feature in this design. Without 
 
 - **Action:** the one thing you're doing, kept from turn to turn until you change it. Autopilot stops if it becomes impossible (you're hurt, or you lost your dojo).
 - **Advance:** *two weeks* (the only button for now), *1 month*, *until something happens*, *until a date*, or *until my birthday*.
-- **What stops autopilot:** any event, a scene, a destiny deadline within 3 months, an ASI point to spend, health under 30, fatigue at 100, running out of money, a canon beat you have marked in Foresight, or a new activity unlocking.
+- **What stops autopilot:** any event, a scene, a destiny deadline within 3 months, an ASI point to spend, health under 30, fatigue collapse, a blocked action, a canon beat you have marked in Foresight, or a new activity unlocking.
 - **Summaries:** one turn logs one line headed by its two weeks ("1–14 March 1509: trained Strength."); autopilot months collapse into one line ("Mar–Aug 1509: trained Strength and worked at the docks. +2 STR, +3,400 ฿").
 
 ---

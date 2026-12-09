@@ -74,13 +74,13 @@ export function formatTurn(d: GameDate, half: number): string {
   return `${from}–${to} ${MONTH_NAMES[d.month - 1]} ${d.year}`;
 }
 
-/** "Mar–Aug 1509", or "Nov 1509–Feb 1510" across a new year. */
 /** A log stamp: "Mar 1509 · wk 1–2" for a turn, "Mar 1509" for a month. */
 export function formatStamp(d: GameDate, half?: 0 | 1): string {
   const month = formatDate(d);
   return half === undefined ? month : `${month} · wk ${half === 0 ? '1–2' : '3–4'}`;
 }
 
+/** "Mar–Aug 1509", or "Nov 1509–Feb 1510" across a new year. */
 export function formatSpan(from: GameDate, to: GameDate): string {
   if (compareDates(from, to) === 0) return formatDate(from);
   if (from.year === to.year) return `${MONTH_SHORT[from.month - 1]}–${formatDate(to)}`;

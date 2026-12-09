@@ -1,31 +1,34 @@
 import { useEffect, useState } from 'react';
 import { fruitName } from '../content/devilFruits';
 import type { Content } from '../content/loader';
-import type { GameEvent } from '../content/schema';
-import { checkChance, forceEvent, resolveChoice, visibleChoices } from '../engine/life';
+import { checkChance, resolveChoice, visibleChoices } from '../engine/life';
 import { levelForXp } from '../engine/stats';
 import { STAT_KEYS, type GameState } from '../engine/types';
 import { STAT_LABELS } from '../ui/labels';
+import { PreviousOutcome } from '../ui/PreviousOutcome';
 
 /**
- * Plays an event on the test character the way the game would show it, with
- * extra buttons to force a check's success or failure. Afterwards it lists
- * what changed.
+ * Plays an event or a scene on the test character the way the game would show
+ * it, beat by beat, with extra buttons to force a check's success or failure.
+ * Afterwards it lists what changed.
  */
 export function PlayPanel({
-  event,
+  title,
+  begin,
   content,
   start,
   onClose,
 }: {
-  event: GameEvent;
+  /** What's being played, for the heading once it's over. */
+  title: string;
+  /** Starts it on a character (forceEvent or forceScene). */
+  begin: (s: GameState) => GameState;
   content: Content;
   start: GameState;
   onClose: () => void;
 }) {
-  const begin = () => forceEvent(start, event);
-  const [state, setState] = useState<GameState>(begin);
-  const done = !state.pendingEvent;
+  const [state, setState] = useState<GameState>(() => begin(start));
+  const event = state.pendingEvent ? content.eventsById.get(state.pendingEvent.eventId) : undefined;
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
@@ -33,8 +36,8 @@ export function PlayPanel({
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
 
-  const choices = visibleChoices(state, event);
-  const hidden = (event.choices ?? []).length - choices.length;
+  const choices = event ? visibleChoices(state, event) : [];
+  const hidden = (event?.choices ?? []).length - choices.length;
   const newLog = state.log.slice(start.log.length);
   const changes = diff(start, state);
 
@@ -43,13 +46,14 @@ export function PlayPanel({
       <div
         role="dialog"
         aria-modal="true"
-        aria-label={`Playing ${event.title}`}
-        className={`panel max-h-[90vh] w-full max-w-lg space-y-4 overflow-y-auto p-6 ${event.tone === 'story' ? 'border-2 border-straw' : ''}`}
+        aria-label={`Playing ${title}`}
+        className={`panel max-h-[90vh] w-full max-w-lg space-y-4 overflow-y-auto p-6 ${event?.tone === 'story' ? 'border-2 border-straw' : ''}`}
         onClick={(e) => e.stopPropagation()}
       >
-        <h3 className="font-display text-2xl font-bold">{event.title}</h3>
+        {state.pendingEvent?.previous && <PreviousOutcome outcome={state.pendingEvent.previous} />}
+        <h3 className="font-display text-2xl font-bold">{event?.title ?? title}</h3>
 
-        {!done ? (
+        {event ? (
           <>
             <p className="leading-relaxed whitespace-pre-line">{event.text}</p>
             <div className="space-y-2">
@@ -110,7 +114,7 @@ export function PlayPanel({
               )}
             </div>
             <div className="flex gap-2">
-              <button className="btn flex-1" onClick={() => setState(begin())}>
+              <button className="btn flex-1" onClick={() => setState(begin(start))}>
                 ↺ Play again
               </button>
               <button className="btn-primary flex-1" onClick={onClose}>

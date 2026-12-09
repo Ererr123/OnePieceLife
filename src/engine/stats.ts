@@ -100,8 +100,8 @@ export const ASI_LEVELS = [4, 8, 12, 16, 19] as const;
 export const ASI_POINTS = 2;
 
 /**
- * Routine XP: each training slot, each other slot, and each birthday. Events
- * grant more via `effects.xp`. Sized for 24 slots a year.
+ * Base XP: each training turn, each other turn, and each birthday. Events
+ * grant more via `effects.xp`.
  */
 export const XP_PER_TRAINING = 2;
 export const XP_PER_ACTION = 1;

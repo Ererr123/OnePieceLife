@@ -4,9 +4,10 @@ import { useGame } from '../store/gameStore';
 import { CreationScreen } from './CreationScreen';
 import { DeathScreen } from './DeathScreen';
 import { GameScreen } from './GameScreen';
-import { Menu } from './Menu';
 import { Toasts } from './Toasts';
 import { WorldMap } from './WorldMap';
+
+const Menu = lazy(() => import('./Menu').then((m) => ({ default: m.Menu })));
 
 /**
  * The Event Workshop exists only on the dev server: in the published build
@@ -90,7 +91,11 @@ function Game() {
         <DeathScreen game={game} />
       )}
 
-      {menuOpen && <Menu onClose={() => setMenuOpen(false)} />}
+      {menuOpen && (
+        <Suspense fallback={null}>
+          <Menu onClose={() => setMenuOpen(false)} />
+        </Suspense>
+      )}
       <Toasts />
     </div>
   );

@@ -10,6 +10,7 @@ import {
   setTeacher,
   spendAsi,
   sellFruit,
+  startOpening,
   eatHeldFruit,
   SAVE_VERSION,
   STOP_MESSAGES,
@@ -118,8 +119,14 @@ export const useGame = create<Store>()(
 
         // Starting a life, importing or resetting is the player choosing to
         // move on from an unreadable save, so saving is switched back on.
+        // The life opens on its awakening scene (docs/design/02-openings.md).
         startLife: (input) =>
-          setState({ game: newLife(input, getState().meta), lastPrestige: null, loadError: null, stopNote: null }),
+          setState({
+            game: startOpening(newLife(input, getState().meta), getContent()),
+            lastPrestige: null,
+            loadError: null,
+            stopNote: null,
+          }),
         advance: (mode) => {
           const g = getState().game;
           if (!g) return;

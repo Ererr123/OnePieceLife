@@ -8,7 +8,7 @@ One Piece Life is a NarutoLife-style browser life sim set in the One Piece world
 
 ```bash
 npm run dev        # Vite on :5173 (the owner usually has it running already; a second one won't start)
-npm test           # Vitest, 843 tests, all passing
+npm test           # Vitest, 873 tests, all passing
 npm run build      # tsc --noEmit + content check + vite build
 npm run workshop   # the event-writing tool (/#workshop)
 ```
@@ -68,7 +68,7 @@ npm run workshop   # the event-writing tool (/#workshop)
 
 ### 4.4 Growth and power (`engine/growth.ts`, docs 08, 14, 15)
 - **Combat rating** is currently the four combat modifiers (STR, AGI, END, WIL) plus level ÷ 2. Doc 14 has the full Phase 8 formula: + Haki stages + Haki experience ÷100 per type (max +1 each) + best style ÷10 + weapon grade (ordinary 0, Grade 1, Great Grade 2, Supreme 3, only with its own discipline) + fruit term (mastery ÷10 + 4 if awakened, max 14; without a fruit, second-best style ÷20, max 5).
-  - **No combat bonus** for black blades or the Voice of All Things.
+  - **No combat bonus** for black blades or the Voice of All Things. The Voice is its own special power: not Haki, not tied to the Will of D.
   - **All fruits are equal:** only mastery and awakening count.
 - **Calibration** (doc 14): MC ceiling 122. Best fruitless MC 113, just above Imu (110). Garp and Roger (prime) are equals at 101. Memory notes: Kaido 94, Shanks and Big Mom 92, Akainu/Blackbeard/Luffy/Mihawk 91, Aokiji/Kizaru 89.
 - **Training wall** is natural limit + 5 (max 30). Only fights against strong enough opponents (`PAST_WALL_GATES` 26:52, 27:66, 28:75, 29:86, 30:98) and events pass it.
@@ -108,6 +108,16 @@ npm run workshop   # the event-writing tool (/#workshop)
 | 15 | (short-lived) `carerUntil`. Removed in v16 |
 | 16 | Living costs removed: strips `lifestyle` and `carerUntil` |
 
+### 4.9 Scenes and openings (`engine/life.ts`, `content/loader.ts`, `content/events/openings/`)
+- A life now **opens on its awakening scene** (doc 02): `startOpening` runs from the store's `startLife`.
+- **A scene is one entry** (the owner's call: not one event per beat). One file with a `scene: opening` header and `# Beat` sections; each choice flows on to the next beat down the file. `→ next: <beat title>` jumps; `branch: true` beats are only reached by a jump and flow back into the main line; `when:` on a beat skips it unless it passes. Format: `docs/WRITING_EVENTS.md#scenes`.
+- The loader compiles scenes into beats (`content.scenes`, `content.beats`; beat ids are `<scene>/<title_slug>`). Beats are in `eventsById` (so the pending-event modal works) but **not** in `content.events`, so they never fire on a turn. No save change.
+- **One opening per birthplace** (14) plus **one overlay scene** (past life, Will of D., starting fruit, four races) that slots in after each opening's first beat. All placeholders from doc 02; the owner will rewrite them in the Workshop. The Workshop lists each scene as one entry and plays it beat by beat.
+- Owner's decisions: Robin stays your friend even if you part at Ohara; a Tontatta in Dressrosa has their own first two beats (`when: { race: dwarf }`), then joins everyone at the Colosseum. Doc 02's "Timeline review" lists the fixes and what's still unconfirmed.
+- New effects: `morale ±N` and subjects (`history +5`).
+- **Outcomes show as you go:** `resolveChoice` attaches the choice's outcome to whatever becomes pending straight after (`PendingEvent.previous`: choice, success/failure, text, effects). `ui/PreviousOutcome.tsx` draws it above the next beat in the game and in the Workshop player. It's optional in the save schema, so old saves load unchanged.
+- `src/test/scenes.test.ts` plays every birthplace × race × gender start through its opening with random choices.
+
 ## 5. What was tried and dropped (don't rebuild these by accident)
 
 | Tried | Why it went | Now |
@@ -137,7 +147,7 @@ npm run workshop   # the event-writing tool (/#workshop)
 
 ## 7. What's next (roadmap, docs/design/11-build-plan.md)
 
-Phase 1 (clock) and 1b (growth core) are built. Next, in order:
+Phase 1 (clock) and 1b (growth core) are built, and Phase 3's scene runner and placeholder openings came early (4.9). Next, in order:
 
 2. **Places and travel:** islands, location, voyages, sea events, basic ships. This is also where "teachers on your island" becomes real.
 3. **Scenes and openings:** scene runner, `next:` links; the Ohara opening as reference.
@@ -148,7 +158,8 @@ The owner was about to start writing events in Markdown; the Workshop exists for
 
 ## 8. Known gaps and quirks
 
-- **Placeholder content only;** the bot-play tests run against example events.
+- **Placeholder content only;** the bot-play tests run against example events. The openings are placeholders too.
+- **Scenes:** Foresight entries on the orientation cards are plain text until Phase 4.
 - **Some docs still describe old systems:**
   - 01-time-and-turns "Anatomy of a month" diagram and the activity tables (slots, upkeep).
   - 11-build-plan Phase 1 row wording.

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { DATE_PATTERN } from '../engine/clock';
 import { FRUIT_TYPES } from './devilFruits';
-import { FACTIONS, GENDERS, RACES, REGIONS, STAT_KEYS } from '../engine/types';
+import { FACTIONS, GENDERS, RACES, REGIONS, STAT_KEYS, SUBJECTS } from '../engine/types';
 
 const statKey = z.enum(STAT_KEYS);
 const flagValue = z.union([z.boolean(), z.number(), z.string()]);
@@ -50,6 +50,10 @@ export const effectsSchema = z
      */
     progress: z.partialRecord(statKey, z.number().positive()).optional(),
     health: z.number().optional(),
+    /** Morale, 0–100. */
+    morale: z.number().optional(),
+    /** Study subjects, 0–100 each: `history +5`. */
+    subjects: z.partialRecord(z.enum(SUBJECTS), z.number()).optional(),
     berries: z.number().optional(),
     bounty: z.number().optional(),
     reputation: z.partialRecord(z.enum(FACTIONS), z.number()).optional(),
@@ -70,10 +74,17 @@ export const effectsSchema = z
   })
   .strict();
 
+const eventId = z.string().regex(/^[a-z0-9_]+$/, 'ids are snake_case');
+
 export const outcomeSchema = z
   .object({
     text: z.string(),
     effects: effectsSchema.optional(),
+    /**
+     * Inside a scene: the beat this choice jumps to, by its title (`→ next: The Girl`).
+     * Without it, the scene flows on to the following beat.
+     */
+    next: z.string().min(1).optional(),
   })
   .strict();
 
@@ -109,7 +120,7 @@ export const choiceSchema = z
 
 export const eventSchema = z
   .object({
-    id: z.string().regex(/^[a-z0-9_]+$/, 'ids are snake_case'),
+    id: eventId,
     title: z.string(),
     text: z.string(),
     tone: z.enum(['normal', 'good', 'bad', 'story']).optional(),
@@ -129,8 +140,44 @@ export const eventSchema = z
 
 export const eventFileSchema = z.array(eventSchema);
 
+/** One beat of a scene: a page of text with its choices. */
+export const beatSchema = z
+  .object({
+    title: z.string().min(1),
+    text: z.string(),
+    /** Skipped (as if it weren't there) unless these pass. */
+    conditions: conditionsSchema.optional(),
+    /** Only reached through a `next:`; the scene's normal flow passes it by. */
+    branch: z.boolean().default(false),
+    choices: z.array(choiceSchema).min(1, 'a beat needs at least one choice (a "## …" heading)'),
+  })
+  .strict();
+
+/** What a scene is for: an opening plays when a life begins; an overlay slots its beats into every opening. */
+export const SCENE_KINDS = ['opening', 'overlay'] as const;
+
+/**
+ * A scene (docs/WRITING_EVENTS.md#scenes): beats played one after another
+ * with no time passing. Its choices flow on to the next beat unless they say
+ * `next:`, so branches rejoin the main line.
+ */
+export const sceneSchema = z
+  .object({
+    id: eventId,
+    title: z.string(),
+    scene: z.enum(SCENE_KINDS),
+    tone: z.enum(['normal', 'good', 'bad', 'story']).optional(),
+    /** For an opening: who it's for (birthplace, race…). */
+    conditions: conditionsSchema.optional(),
+    beats: z.array(beatSchema).min(1),
+  })
+  .strict();
+
 export type Conditions = z.infer<typeof conditionsSchema>;
 export type Effects = z.infer<typeof effectsSchema>;
 export type Outcome = z.infer<typeof outcomeSchema>;
 export type Choice = z.infer<typeof choiceSchema>;
 export type GameEvent = z.infer<typeof eventSchema>;
+export type SceneKind = (typeof SCENE_KINDS)[number];
+export type BeatDef = z.infer<typeof beatSchema>;
+export type SceneDef = z.infer<typeof sceneSchema>;

@@ -67,6 +67,19 @@ export const SUBJECTS = [
 export type Subject = (typeof SUBJECTS)[number];
 export type Subjects = Record<Subject, number>;
 
+export const SUBJECT_NAMES: Record<Subject, string> = {
+  navigation: 'Navigation',
+  medicine: 'Medicine',
+  shipwrighting: 'Shipwrighting',
+  cooking: 'Cooking',
+  history: 'History',
+  engineering: 'Engineering',
+  cartography: 'Cartography',
+  music: 'Music',
+  law: 'Law and politics',
+  sea_lore: 'Sea lore',
+};
+
 /** What a two-week turn can be spent on (definitions in engine/activities.ts). */
 export type ActivityId =
   | `train_${StatKey}`
@@ -166,8 +179,21 @@ export interface LogEntry {
   tone?: 'normal' | 'good' | 'bad' | 'story';
 }
 
+/** What the last choice did, shown above the event that follows it straight away (the next beat of a scene). */
+export interface ChoiceOutcome {
+  /** The choice's button text. */
+  choice: string;
+  /** For a check: how it went. */
+  result?: 'success' | 'failure';
+  text: string;
+  /** Readable effects, like "+5 History, -10 health" (describeEffects). */
+  effects: string;
+}
+
 export interface PendingEvent {
   eventId: string;
+  /** The outcome of the choice that led here, when one did. */
+  previous?: ChoiceOutcome;
 }
 
 export interface GameState {

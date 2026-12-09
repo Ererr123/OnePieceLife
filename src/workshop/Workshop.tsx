@@ -1,37 +1,17 @@
 import { useMemo, useState } from 'react';
 import { buildContentReport, formatProblem, rawEventFiles } from '../content/loader';
 import { checkConditions } from '../engine/conditions';
+import { forceEvent, forceScene, openingFor } from '../engine/life';
 import type { GameState } from '../engine/types';
 import { blockers, summarizeConditions } from './analysis';
 import { CoveragePanel } from './CoveragePanel';
 import { EventDetail } from './EventDetail';
 import { PlayPanel } from './PlayPanel';
+import { SCENE_TEMPLATE, TEMPLATE } from './templates';
+import { SceneDetail } from './SceneDetail';
 import { TestCharacterForm } from './TestCharacterForm';
 import { buildTestState, DEFAULT_SETUP, type TestSetup } from './testCharacter';
 import { Badge, SourceLink, useStored } from './util';
-
-/** Skeleton for a new event, copied to the clipboard. */
-const TEMPLATE = `---
-id: new_event_id
-title: New Event
-when: { year: 1510-1515 }
----
-What happens. Blank lines start a new paragraph.
-
-## First choice
-check: strength DC 15
-
-### Success
-It works.
-→ xp +20
-
-### Failure
-It doesn't.
-→ health -10
-
-## Second choice
-Something else happens.
-`;
 
 /**
  * Event Workshop (dev server only, at /#workshop): browse every event, see
@@ -50,7 +30,7 @@ export default function Workshop() {
   const [selectedId, setSelectedId] = useStored<string | null>('selected', null);
   const [setup, setSetup] = useStored<TestSetup>('setup', DEFAULT_SETUP, (s) => ({ ...DEFAULT_SETUP, ...s }));
   const [playing, setPlaying] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState<'event' | 'scene' | null>(null);
 
   const { state, setupError } = useMemo((): { state: GameState | null; setupError: string | null } => {
     try {
@@ -63,11 +43,27 @@ export default function Workshop() {
   const files = useMemo(() => [...new Set([...content.sources.values()].map((s) => s.file))].sort(), [content]);
 
   const canFire = (id: string) => {
+    const scene = content.scenesById.get(id);
+    if (scene) {
+      if (!state) return false;
+      return scene.kind === 'opening'
+        ? openingFor(state, content)?.id === scene.id
+        : scene.beats.some((b) => checkConditions(state, b.conditions));
+    }
     const e = content.eventsById.get(id)!;
     return !!state && checkConditions(state, e.conditions) && blockers(state, e).length === 0;
   };
 
   const q = query.trim().toLowerCase();
+  const scenes = content.scenes.filter((sc) => {
+    if (fileFilter && content.sources.get(sc.id)?.file !== fileFilter) return false;
+    if (onlyFiring && !canFire(sc.id)) return false;
+    if (!q) return true;
+    return [sc.id, sc.title, summarizeConditions(sc.conditions), ...sc.beats.flatMap((b) => [b.title, b.text, ...(b.choices ?? []).map((c) => c.text)])]
+      .join(' ')
+      .toLowerCase()
+      .includes(q);
+  });
   const list = content.events.filter((e) => {
     if (fileFilter && content.sources.get(e.id)?.file !== fileFilter) return false;
     if (onlyFiring && !canFire(e.id)) return false;
@@ -78,13 +74,15 @@ export default function Workshop() {
       .includes(q);
   });
 
-  const selected = (selectedId && content.eventsById.get(selectedId)) || null;
-  const playingEvent = playing ? content.eventsById.get(playing) : undefined;
+  const selectedScene = (selectedId && content.scenesById.get(selectedId)) || null;
+  const selected = (!selectedScene && selectedId && !content.beats.has(selectedId) && content.eventsById.get(selectedId)) || null;
+  const playingScene = playing ? content.scenesById.get(playing) : undefined;
+  const playingEvent = playing && !playingScene ? content.eventsById.get(playing) : undefined;
 
-  const copyTemplate = async () => {
-    await navigator.clipboard.writeText(TEMPLATE);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1500);
+  const copyTemplate = async (kind: 'event' | 'scene') => {
+    await navigator.clipboard.writeText(kind === 'event' ? TEMPLATE : SCENE_TEMPLATE);
+    setCopied(kind);
+    setTimeout(() => setCopied(null), 1500);
   };
 
   return (
@@ -93,7 +91,8 @@ export default function Workshop() {
         <div>
           <h1 className="logo text-4xl">Event Workshop</h1>
           <p className="text-sm text-parchment/80">
-            {content.events.length} events in {files.length} file(s) · edit files in <code>src/content/events/</code> and
+            {content.scenes.length} scenes and {content.events.length} events in {files.length} file(s) · edit files in{' '}
+            <code>src/content/events/</code> and
             this page updates when you save
           </p>
         </div>
@@ -104,8 +103,11 @@ export default function Workshop() {
           <button className={tab === 'coverage' ? 'btn-primary px-4' : 'btn'} onClick={() => setTab('coverage')}>
             Coverage
           </button>
-          <button className="btn" onClick={() => void copyTemplate()}>
-            {copied ? '✓ Copied' : 'Copy new-event template'}
+          <button className="btn" onClick={() => void copyTemplate('event')}>
+            {copied === 'event' ? '✓ Copied' : 'Copy new-event template'}
+          </button>
+          <button className="btn" onClick={() => void copyTemplate('scene')}>
+            {copied === 'scene' ? '✓ Copied' : 'Copy new-scene template'}
           </button>
           <a className="btn" href="#">
             ← Back to game
@@ -168,9 +170,30 @@ export default function Workshop() {
               </label>
             </div>
             <p className="text-xs text-ink-soft">
-              {list.length} of {content.events.length}
+              {scenes.length + list.length} of {content.scenes.length + content.events.length}
             </p>
             <ul className="-mx-1 flex-1 space-y-1 overflow-y-auto px-1">
+              {scenes.map((sc) => (
+                <li key={sc.id}>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedId(sc.id)}
+                    className={`option w-full p-2 text-left ${selectedScene?.id === sc.id ? 'option-selected' : ''}`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="truncate text-sm font-semibold">{sc.title}</span>
+                      <span className={`text-xs ${canFire(sc.id) ? 'text-moss' : 'text-ink-soft/50'}`} title={canFire(sc.id) ? 'Plays for the test character' : 'Not for the test character'}>
+                        ●
+                      </span>
+                    </div>
+                    <div className="truncate text-[11px] text-ink-soft">{summarizeConditions(sc.conditions)}</div>
+                    <div className="mt-0.5 flex gap-1">
+                      <Badge tone="story">{sc.kind}</Badge>
+                      <Badge>{sc.beats.length} beats</Badge>
+                    </div>
+                  </button>
+                </li>
+              ))}
               {list.map((e) => (
                 <li key={e.id}>
                   <button
@@ -193,12 +216,20 @@ export default function Workshop() {
                   </button>
                 </li>
               ))}
-              {list.length === 0 && <li className="p-2 text-sm text-ink-soft">No events match.</li>}
+              {scenes.length + list.length === 0 && <li className="p-2 text-sm text-ink-soft">Nothing matches.</li>}
             </ul>
           </aside>
 
           <main className="panel min-h-[60vh] p-5">
-            {selected ? (
+            {selectedScene ? (
+              <SceneDetail
+                scene={selectedScene}
+                content={content}
+                source={content.sources.get(selectedScene.id)}
+                state={state}
+                onPlay={() => setPlaying(selectedScene.id)}
+              />
+            ) : selected ? (
               <EventDetail event={selected} source={content.sources.get(selected.id)} state={state} onPlay={() => setPlaying(selected.id)} />
             ) : (
               <div className="space-y-2 text-ink-soft">
@@ -219,7 +250,26 @@ export default function Workshop() {
         </div>
       )}
 
-      {playingEvent && state && <PlayPanel key={playing} event={playingEvent} content={content} start={state} onClose={() => setPlaying(null)} />}
+      {playingScene && state && (
+        <PlayPanel
+          key={playing}
+          title={playingScene.title}
+          begin={(s) => forceScene(s, content, playingScene.id)}
+          content={content}
+          start={state}
+          onClose={() => setPlaying(null)}
+        />
+      )}
+      {playingEvent && state && (
+        <PlayPanel
+          key={playing}
+          title={playingEvent.title}
+          begin={(s) => forceEvent(s, playingEvent)}
+          content={content}
+          start={state}
+          onClose={() => setPlaying(null)}
+        />
+      )}
     </div>
   );
 }

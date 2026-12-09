@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { onArrowGroupKeyDown } from './a11y';
 import {
   ACTIVITIES,
   blockedReason,
@@ -61,7 +62,7 @@ export function ActivityPicker({
 
   return (
     <div>
-      <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Kinds of activity">
+      <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Kinds of activity" onKeyDown={onArrowGroupKeyDown}>
         {GROUPS.map((g) => {
           const active = g.id === group;
           const holdsPick = current?.group === g.id;
@@ -81,7 +82,7 @@ export function ActivityPicker({
       </div>
       <p className="mt-2 text-xs text-ink-soft">{info.blurb}</p>
       {extras?.[group]}
-      <div className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-3" role="radiogroup" aria-label={`${info.label} activities`}>
+      <div className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-3" role="radiogroup" aria-label={`${info.label} activities`} onKeyDown={onArrowGroupKeyDown}>
         {shown.map((a) => {
           const { title, gains, risk } = describe(a);
           const reason = blockedReason(ch, a.id);
@@ -106,7 +107,7 @@ export function ActivityPicker({
                 </span>
               </span>
               {gains && <span className="mt-0.5 text-xs text-moss">{gains}</span>}
-              {risk && <span className="mt-0.5 text-xs text-blood">{risk}</span>}
+              {risk && <span className="mt-0.5 text-xs text-blood">Risk: {risk}</span>}
               {reason && <span className="mt-1 text-xs font-semibold text-blood">{reason}</span>}
             </button>
           );

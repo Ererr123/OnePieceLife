@@ -1,9 +1,12 @@
+import { useRef } from 'react';
 import { getContent } from '../content/loader';
+import { useDialogFocus } from './a11y';
 import { checkChance, checkRoll, visibleChoices } from '../engine/life';
 import type { Choice } from '../content/schema';
 import type { GameState } from '../engine/types';
 import { useGame } from '../store/gameStore';
 import { STAT_LABELS } from './labels';
+import { PreviousOutcome } from './PreviousOutcome';
 
 export function EventModal({ game }: { game: GameState }) {
   const choose = useGame((s) => s.choose);
@@ -25,6 +28,7 @@ export function EventModal({ game }: { game: GameState }) {
   const choices = visibleChoices(game, event);
   return (
     <Shell story={event.tone === 'story'}>
+      {game.pendingEvent!.previous && <PreviousOutcome outcome={game.pendingEvent!.previous} />}
       <h3 className="font-display text-2xl font-bold">{event.title}</h3>
       <p className="leading-relaxed whitespace-pre-line">{event.text}</p>
       <div className="space-y-2">
@@ -52,9 +56,13 @@ function CheckTag({ game, check }: { game: GameState; check: NonNullable<Choice[
 }
 
 function Shell({ story, children }: { story?: boolean; children: React.ReactNode }) {
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(dialogRef);
   return (
     <div className="fixed inset-0 z-20 flex items-center justify-center bg-sea-deep/70 p-4">
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         className={`panel w-full max-w-lg space-y-4 p-6 ${story ? 'border-2 border-straw' : ''}`}

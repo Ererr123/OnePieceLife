@@ -1,7 +1,7 @@
 /**
- * Phase 1: the monthly clock (docs/design/01-time-and-turns.md and the
+ * Phase 1: the calendar (docs/design/01-time-and-turns.md and the
  * roadmap in 11-build-plan.md). Months, birthdays, actions, fatigue and
- * morale, upkeep, events per turn, autopilot and the v9 → v10 migration.
+ * morale, events per turn, autopilot and the v9 → v10 migration.
  */
 import { produce } from 'immer';
 import { describe, expect, it } from 'vitest';

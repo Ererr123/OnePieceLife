@@ -27,7 +27,7 @@ With today's engine, one slot trains one stat. A point costs the score × 3 in p
 
 | Game | What it does | What we take from it |
 |---|---|---|
-| **Princess Maker 2** | You plan a month at a time. Jobs and classes each move several stats, some up and some down. Classes cost money, and stress turns into illness. | **Every activity should move several things.** Money can buy faster growth (a dojo's fee). |
+| **Princess Maker 2** | You plan a month at a time. Jobs and classes each move several stats, some up and some down. Classes cost money, and stress turns into illness. | **Every activity should move several things.** |
 | **Monster Rancher** | Weekly drills, plus *errantry*: a month away with a teacher that teaches techniques. Gains slow down as stats climb, and fatigue and mood matter. | **A committed training trip is worth more than its weeks** spent separately. |
 | **Umamusume** | Training beside a bonded partner (*friendship training*) gives far bigger gains. Repeating the same training levels it up. Races give stats and skill points too. | **People multiply training, consistency pays, and competition makes you grow.** |
 | **Kenshi** | *Stronger opponent logic:* combat skill gain depends on how strong your opponent is. A strong opponent teaches a lot; a weak one teaches almost nothing. | **Fights are the accelerator, and you can't farm weak opponents.** |
@@ -39,7 +39,7 @@ With today's engine, one slot trains one stat. A point costs the score × 3 in p
 
 | Source | What it gives | Limit | The cost |
 |---|---|---|---|
-| **1. Training** | A steady floor. Each regimen trains two stats. | Stops at the training wall (natural limit + 5) | Slots, fatigue |
+| **1. Training** | A steady floor. Each regimen trains two stats. | Stops at the training wall (natural limit + 5) | Turns, morale (−1) |
 | **2. Teachers** | A dojo gives sparring partners; masters and legends multiply training (×2 to ×2.5) and unlock styles and Haki. | Finding one; a bond | A relationship |
 | **3. Fights** | **The accelerator.** Progress to every stat the fight used, plus most of your XP. | Opponents must be near or above you. Past the wall needs a stronger opponent from a high enough tier. | Injury, fatigue, sometimes death |
 | **4. Events and breakthroughs** | Jumps: +1 past the wall, Haki stages, techniques | Content and conditions | Usually a choice with a price |
@@ -128,7 +128,7 @@ fight XP                = 40 × opponent factor × stakes
 
 The gate is the opponent's rating, not the gap. This matters: a lopsided build (Strength 25, everything else weak) has a low rating, so ordinary brawlers count as "stronger", but none of them is strong enough to open a 26.
 
-**The price.** Injury chance rises with the gap and the stakes. A bad loss means bedridden months, which cost far more slots than the fight gave. Fights also add fatigue (+25). Losing still teaches, as Luffy's losses to Crocodile and Lucci did, but losing a deathmatch can end the life.
+**The price.** Injury chance rises with the gap and the stakes. A bad loss means bedridden turns, which cost far more time than the fight gave. Fights also add fatigue (+10 for street fights, +2 for sparring). Losing still teaches, as Luffy's losses to Crocodile and Lucci did, but losing a deathmatch can end the life.
 
 **Learning from your opponent.** Fighting someone with a Haki stage you don't have gives progress toward that stage's breakthrough. That's Luffy and Katakuri's future sight.
 
@@ -204,7 +204,7 @@ The growth core is small and doesn't need the people or fight systems to exist f
 
 | Step | When | Builds | Tests |
 |---|---|---|---|
-| **A. Growth core** | Built (Phase 1b) | `combatRating` (stats and level for now); one `addProgress(stat, amount, source)` with the wall rules per source; regimens; momentum; the *inspired* bonus; life-activity spillover; dojos as a paid teacher tier; *Street fights* (generated opponents, opponent factor, injuries, a purse) as a stand-in for real fights; the `progress` event effect; XP rebalanced around fights; save v12 | The pace table above as fixtures: a trainer plateaus around 21–22 by 20, a fighter reaches 24+ by 20; nothing passes 25 without a fight or an event; opponents 15+ below give nothing |
+| **A. Growth core** | Built (Phase 1b) | `combatRating` (stats and level for now); one `addProgress(stat, amount, source)` with the wall rules per source; regimens; momentum; the *inspired* bonus; life-activity spillover; dojos as a sparring-only teacher tier (free); *Street fights* (generated opponents, opponent factor, injuries, a purse) as a stand-in for real fights; the `progress` event effect; XP rebalanced around fights; save v12 | The pace table above as fixtures: a trainer plateaus around 21–22 by 20, a fighter reaches 24+ by 20; nothing passes 25 without a fight or an event; opponents 15+ below give nothing |
 | **B. People** | Phase 7 | Named masters and legends as teachers; sparring partners and friendship training; **training arcs** | Arc resolution; bond decay while away |
 | **C. Power** | Phase 8 | The fight resolver feeds the same `addProgress`; learning Haki from opponents; style and fruit mastery through the same multipliers; techniques | Fight fixtures give the expected growth |
 
@@ -234,7 +234,7 @@ The code is in `engine/growth.ts` and `engine/activities.ts`, tested in `src/tes
 - **Fatigue only bites when you push** (changed 2026-12-08, so steady play never spends turns resting). Each action's fatigue is the **whole** change for its two weeks, and it is the number its card shows: nothing recovers on its own behind the scenes, so the bar never jumps. Drills, study and odd jobs 0; sparring +2; dock work +4; street fights +10; *Live a little* −20; *Rest* −40. At **85 fatigue, training gives a quarter** (half past 70). Nothing is swapped for you: keep pushing and you collapse at 100. Being badly hurt (health under 30) closes strenuous actions until you heal.
 - **Children's fights** (under 12) give half the progress and a tenth of the XP. Without this, a dojo kid was level 7 by 8.
 - **The combat rating** is the four combat modifiers plus half the level for now. Haki (stages and experience within them), styles (unarmed or a weapon discipline, plus a second style for the fruitless), weapon grades and fruit mastery join it in Phase 8 ([14](14-power-benchmarks.md#combat-rating)).
-- **A fight record** (street fights won and lost) shows in the sidebar and the autopilot summaries ("got into street fights, winning 3 of 5 fights").
+- **A fight record** (street fights won and lost) shows on the character sheet (Abilities tab) and in the autopilot summaries ("got into street fights, winning 3 of 5 fights").
 
 **Measured pace** (seed 3, plenty of money, a new regimen every three months; STR / AGI / END / WIL, rating, level):
 

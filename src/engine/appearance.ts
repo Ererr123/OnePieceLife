@@ -192,7 +192,7 @@ export function formatHeight(cm: number): string {
 }
 
 /** Build follows the body you've trained. */
-export function buildOf(ch: Character): string {
+export function buildOf(ch: Pick<Character, 'stats'>): string {
   const power = (ch.stats.strength + ch.stats.endurance) / 2;
   const lean = ch.stats.agility >= power + 3;
   if (power >= 24) return 'a massive, powerful build that looks carved from stone';
@@ -266,7 +266,10 @@ export function raceNoun(ch: Pick<Character, 'race' | 'gender' | 'age'>, variant
 }
 
 /** A short written description, in the second person, as on the character sheet. */
-export function describeAppearance(ch: Character, variantName?: string): string[] {
+export function describeAppearance(
+  ch: Pick<Character, 'age' | 'race' | 'raceVariant' | 'gender' | 'devilFruit' | 'appearance' | 'stats'>,
+  variantName?: string,
+): string[] {
   const a = ch.appearance;
   const kind = skinKind(ch.race);
   const skin = label(skinOptions(ch.race), a.skin).toLowerCase();

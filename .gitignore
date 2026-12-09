@@ -5,6 +5,7 @@ dist/
 *.local
 .vite/
 coverage/
+*.tsbuildinfo
 
 # Private dev notes
 NOTES.md

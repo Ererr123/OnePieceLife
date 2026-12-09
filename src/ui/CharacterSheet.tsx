@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useDialogFocus, onArrowGroupKeyDown } from './a11y';
 import {
   describeAppearance,
   EYE_COLORS,
@@ -56,7 +57,10 @@ const FACTION_LABELS = { marines: 'The Marines', pirates: 'Pirates', revolutiona
 export function CharacterSheet({ game, onClose }: { game: GameState; onClose: () => void }) {
   const [tab, setTab] = useState<Tab>('appearance');
   const setPortrait = useGame((s) => s.setPortrait);
+  const dialogRef = useRef<HTMLDivElement>(null);
   const ch = game.character;
+
+  useDialogFocus(dialogRef);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
@@ -67,6 +71,8 @@ export function CharacterSheet({ game, onClose }: { game: GameState; onClose: ()
   return (
     <div className="fixed inset-0 z-20 flex items-start justify-center overflow-y-auto bg-sea-deep/70 p-4" onClick={onClose}>
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-label="Character sheet"
@@ -101,7 +107,7 @@ export function CharacterSheet({ game, onClose }: { game: GameState; onClose: ()
           </div>
 
           <div>
-            <div role="tablist" className="flex flex-wrap gap-1 border-b border-ink/20">
+            <div role="tablist" className="flex flex-wrap gap-1 border-b border-ink/20" onKeyDown={onArrowGroupKeyDown}>
               {TABS.map((t) => (
                 <button
                   key={t.id}

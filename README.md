@@ -16,7 +16,7 @@ Inspired by choice-driven life sims like BitLife and NarutoLife. Runs entirely i
 - **The Will of D.**: an optional bloodline that puts a "D." in your name.
 - **Devil Fruits** of every type, from Paramecia to Mythical Zoan. A second fruit can be carried, sold or (fatally) eaten.
 - **Past lives**: who you were before you died shapes your start.
-- **D&D-style progression**: 1–30 ability scores with modifiers, d20 checks with advantage and disadvantage, XP and levels, and training that's quick up to your natural limit, slow past it, and stops at a training wall five points higher. Training regimens, momentum and dojos speed it up; fights against stronger opponents and events take you beyond the wall.
+- **D&D-style progression**: 1–30 ability scores with modifiers, d20 checks with advantage and disadvantage, XP and levels, and training that's quick up to your natural limit, slow past it, and stops at a training wall five points higher. Training regimens and momentum speed it up; dojos open sparring, and fights against stronger opponents and events take you beyond the wall.
 - **One Piece presentation**: an animated sea chart of the world in the background and a wanted poster for your character, with your own uploaded photo if you like.
 - **Versioned saves** stored in the browser, with import and export.
 
