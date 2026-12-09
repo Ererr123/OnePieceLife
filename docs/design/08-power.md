@@ -2,7 +2,7 @@
 
 The game already has the base of a power system: six ability scores (1–30, D&D-style), training toward each point, levels from XP, Ability Score Improvements, racial limits, and Devil Fruits. This document adds what One Piece fights are really about: **Haki**, **fighting styles**, **fruit mastery and awakening**, a **power tier** that sums it all up, and a way to **resolve fights**.
 
-Standing rule from earlier decisions: **the MC can outclass canon.** Limits are soft caps, not walls. A player who trains hard, takes risks and gets lucky can end up stronger than Luffy, and the world should notice.
+Standing rule from earlier decisions: **the MC can outclass canon.** A player who trains hard, takes risks and gets lucky can end up stronger than Luffy, and the world should notice. Training alone stops at a wall (natural limit + 5, so 25 for a human); events, Haki and fruits go beyond it. Benchmarks for canon characters and the MC's pace are in [14 · Power benchmarks](14-power-benchmarks.md); where growth comes from (training, teachers, fights, breakthroughs, training arcs) is in [15 · Growth](15-growth.md).
 
 ## Power tiers
 
@@ -15,16 +15,18 @@ A single, readable answer to "how strong am I?" It's computed from everything be
 | 2 | **East Blue captain** | Buggy, Kuro, Don Krieg, Arlong | 5–30,000,000 |
 | 3 | **Paradise rookie** | Mr. 1, Wapol, early Straw Hats | 30–100,000,000 |
 | 4 | **Supernova** | The Worst Generation at Sabaody, Crocodile, CP9's Lucci | 100–500,000,000 |
-| 5 | **New World veteran** | Vice Admirals, Doflamingo, Katakuri, Emperor commanders | 500,000,000–1,000,000,000 |
-| 6 | **Elite** | Kaido's All-Stars, Big Mom's Sweet Commanders at their best, Marco | 1–2,000,000,000 |
-| 7 | **Admiral / Emperor** | Akainu, Kizaru, Aokiji, Fujitora, Big Mom, Kaido, Shanks, Blackbeard, post-Wano Luffy | 2–5,000,000,000+ |
-| 8 | **Peak** | Roger, Whitebeard in his prime, Garp in his prime, Rocks, Imu (unknown) | Beyond |
+| 5 | **New World veteran** | Vice Admirals, Doflamingo, Emperor commanders | 500,000,000–1,000,000,000 |
+| 6 | **Elite** | Kaido's All-Stars, Big Mom's Sweet Commanders at their best (Katakuri), Marco | 1–2,000,000,000 |
+| 7 | **Emperor / Admiral** | Akainu, Kizaru, Aokiji, Fujitora, Big Mom, Kaido, Shanks, Blackbeard, post-Wano Luffy | 2–5,000,000,000+ |
+| 8 | **Peak** | Roger, Whitebeard in his prime, Garp in his prime, Rocks; Imu above them all (the top canon benchmark; the MC can surpass even Imu) | Beyond |
 
 **Tier vs. a fight:** each tier step is roughly a big advantage. A fight two tiers up is nearly hopeless without a trick (a weakness, an ally, a terrain edge, a lucky roll). The tier is an estimate; matchups ([below](#matchups)) can swing it.
 
 ## Haki
 
 Three kinds, each with **stages**. Every stage is earned through training progress plus a **breakthrough** (an event: a near-death fight, a mentor's test, a moment of desperate need). Progress alone isn't enough: you need the breakthrough to cross into the next stage.
+
+**Experience within a stage.** Progress is also experience: practice and fights fill each Haki type from 0% to 100% inside its current stage. It resets to 0% when you break through to the next stage. A stage mastered to 100% adds up to 1 to the combat rating ([14](14-power-benchmarks.md#combat-rating)). That's worth having, but it is never worth a stage: Future sight at 0% still beats Read at 100%.
 
 ### Observation Haki (Kenbunshoku)
 
@@ -34,7 +36,7 @@ Three kinds, each with **stages**. Every stage is earned through training progre
 | **Sense** | Feel presences nearby; dodge bonus | Blindfold training (Kuja, Skypiea Mantra), a mentor |
 | **Read** | Predict attacks; big dodge bonus; sense emotions | Hundreds of fights; Rayleigh, Gan Fall |
 | **Future sight** | See a few seconds ahead; enemies lose surprise; huge advantage against those without it | A Katakuri-class fight, deep training |
-| **Voice of All Things** (special) | Hear sea kings, Poneglyphs, ancient weapons | Rare; Will of D. and a special event chain |
+| **Voice of All Things** (special) | Hear sea kings, Poneglyphs, ancient weapons. Knowledge and story, no combat bonus | Rare; Will of D. and a special event chain |
 
 ### Armament Haki (Busoshoku)
 
@@ -45,6 +47,8 @@ Three kinds, each with **stages**. Every stage is earned through training progre
 | **Hardening** | Black, armoured limbs; damage and defence bonus | Training and a strong opponent |
 | **Emission** | Strike from a distance; Haki on weapons | Long training |
 | **Internal destruction (Ryuo)** | Destroy from within; bypass armour | Wano masters (Hyogoro), Rayleigh |
+
+**Black blades** (Yoru, Shusui) are a sign of strong Armament, not a power of their own: they add nothing to the rating. A blade can turn black in a scene as a mark of the wielder's Haki.
 
 ### Conqueror's Haki (Haoshoku)
 
@@ -74,7 +78,7 @@ Styles are learned from mentors or found in manuals. Each has **mastery 0–100*
 | **Black Leg** | AGI, STR | Baratie (Zeff) | Kicks only; protects a cook's hands |
 | **Fishman Karate** | STR, END | Fish-Man Island, Jinbe, Koala | Water shockwaves |
 | **Fishman Jujutsu** | STR, WIL | Jinbe | Control water itself |
-| **Rokushiki** (Six Powers: Shigan, Tekkai, Soru, Geppo, Rankyaku, Kami-e) | AGI, STR, END | Marines, CP9 | Each power is learned separately |
+| **Rokushiki** (Six Powers: Shigan, Tekkai, Soru, Geppo, Rankyaku, Kami-e) | AGI, STR | Marines, CP9 | Each power is learned separately |
 | **Electro and Sulong** | AGI, WIL | Zou | Minks only |
 | **Kuja martial arts / the bow** | AGI, WIL | Amazon Lily | Snake-weapons |
 | **Okama Kenpo** | STR, CHA | Kamabakka | Ballet-based kicks |
@@ -83,6 +87,33 @@ Styles are learned from mentors or found in manuals. Each has **mastery 0–100*
 | **Life Return** | END, WIL | Kamabakka | Control your own body |
 | **Brawling** | STR, END | Anywhere | The default; no teacher needed |
 | **Dragon Claw** (Ryusoken) | STR, WIL | The Revolutionary Army | Sabo's style |
+| **Spear and naginata** | STR, AGI | Marines, Wano, Whitebeard | Reach; Whitebeard's Murakumogiri |
+| **Club and kanabo** | STR, END | Wano, anywhere | Kaido's Hassaikai; brute force |
+| **Trident** | STR, AGI | Totto Land, Fish-Man Island | Katakuri's Mogura |
+| **Staff** | AGI, INT | Anywhere | Enel's Nonosama Bo, the Clima-Tact |
+| **Knives** | AGI, INT | Anywhere | Buggy's daggers; thrown or hidden |
+| **Jitte** | STR, WIL | The Marines | Smoker's seastone jitte |
+| **Hook and claw** | STR, AGI | Anywhere | Crocodile's hook |
+
+Two kinds of style:
+
+- **Unarmed arts** (Brawling, Black Leg, Fishman Karate, Rokushiki, Okama Kenpo…) work anywhere, even in chains.
+- **Weapon disciplines** (swords, spear, club, trident, staff, knives, jitte, hook…) need their weapon in hand. Disarmed, you fight with your best unarmed art instead.
+
+Only the best style counts fully in the combat rating (mastery ÷ 10). A fighter **without a Devil Fruit** also counts a second style at half weight (mastery ÷ 20), so a fruitless master of swords and kicks matches what a fruit gives others. Other styles still give their techniques.
+
+### Weapons
+
+A weapon adds its **grade** to the rating, but only when wielded with its own discipline:
+
+| Grade | Rating | How you get one |
+|---|---|---|
+| Ordinary | 0 | Any smith or armoury |
+| **Grade** (the 50 Skillful) | +1 | Loguetown's shops, a defeated swordsman's sword, a lucky find (Sandai Kitetsu) |
+| **Great Grade** (21) | +2 | A quest, a duel, an inheritance (Shusui, Enma, Gryphon) |
+| **Supreme Grade** (12) | +3 | Story items (Yoru, Ace, Murakumogiri) |
+
+Graded blades are named items in the world, so taking one before its canon owner does changes canon ([13](13-butterfly-effects.md)). Cursed blades (the Kitetsu line) can come with a scene that tests your Willpower.
 
 ## Devil fruits
 
@@ -90,8 +121,8 @@ The game already has Devil Fruits (types, eating, carrying, selling). Additions:
 
 ### Mastery and awakening
 
-- **Fruit mastery 0–100** (activity: *Train fruit*). Techniques unlock at thresholds, as with styles.
-- **Awakening** at mastery 100, Willpower 20+, and a breakthrough event. Awakened Paramecia affect their surroundings (Doflamingo's strings in the ground); awakened Zoans gain huge stamina and recovery (Rob Lucci, Katakuri's level); awakened Logias are rare and devastating.
+- **Fruit mastery 0–100** (activity: *Train fruit*). Techniques unlock at thresholds, as with styles. In the combat rating every fruit counts the same: mastery ÷ 10, +4 once awakened. A Logia isn't worth more than a Paramecia; the difference shows in fights.
+- **Awakening** at mastery 100, Willpower 20+, and a breakthrough event. Awakened Paramecia affect their surroundings (Doflamingo's strings, Katakuri's mochi); awakened Zoans gain huge stamina and recovery (Rob Lucci); awakened Logias are rare and devastating.
 - **Logia** users take no physical damage from attackers without Armament Haki (or a weakness: Crocodile and water, Enel and rubber).
 - **Weaknesses:** seawater and seastone drain any user. User can't swim. Fights at sea are dangerous.
 
@@ -165,6 +196,6 @@ Canon fights (Crocodile in Alubarna, Kaido on Onigashima) are scenes, not just c
 ## How this fits the current engine
 
 - **Stats, levels, ASIs, racial limits:** already exist (`engine/stats.ts`). Power tier is a derived function.
-- New state: `haki: { observation, armament, conquerors }` (stage + progress), `styles: Record<StyleId, mastery>`, `fruitMastery`, `fruitAwakened`, `injuries`, a hidden `conquerorsTrait`.
+- New state: `haki: { observation, armament, conquerors }` (stage + progress), `styles: Record<StyleId, mastery>`, `weapon` (id, grade, black), `fruitMastery`, `fruitAwakened`, `injuries`, a hidden `conquerorsTrait`.
 - Conditions gain `haki`, `style`, `powerTier`; effects gain `hakiProgress`, `learnStyle`, `styleProgress`, `fruitProgress`, `injure`, `fight` (start a clash).
 - The fight resolver is pure engine code with deterministic RNG, so it can be tested with fixture fights like everything else.

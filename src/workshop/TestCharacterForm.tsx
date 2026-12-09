@@ -7,6 +7,7 @@ import { STAT_MAX, STAT_MIN } from '../engine/stats';
 import { GENDERS, STAT_KEYS, type GameState } from '../engine/types';
 import { GENDER_LABELS, RACE_LABELS, STAT_LABELS } from '../ui/labels';
 import { DEFAULT_SETUP, type TestSetup } from './testCharacter';
+import { formatDate, MONTH_NAMES } from '../engine/clock';
 
 const field = 'mt-0.5 w-full rounded border border-ink/30 bg-white/70 px-2 py-1 text-sm';
 
@@ -36,7 +37,7 @@ export function TestCharacterForm({
       </div>
       {state && (
         <p className="text-ink-soft">
-          Year <strong className="text-ink">{state.year}</strong> · age {state.character.age} · born {state.character.birthYear}
+          <strong className="text-ink">{formatDate(state.date)}</strong> · age {state.character.age} · born {state.character.birthYear}
         </p>
       )}
 
@@ -101,6 +102,16 @@ export function TestCharacterForm({
             value={setup.age}
             onChange={(e) => set('age', Math.max(0, Math.min(120, Number(e.target.value) || 0)))}
           />
+        </label>
+        <label>
+          Month
+          <select className={field} value={setup.month} onChange={(e) => set('month', Number(e.target.value))}>
+            {MONTH_NAMES.map((m, i) => (
+              <option key={m} value={i + 1}>
+                {m}
+              </option>
+            ))}
+          </select>
         </label>
         <label>
           Past life

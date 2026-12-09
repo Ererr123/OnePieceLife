@@ -314,7 +314,7 @@ Overlays insert beats into any birthplace scene. A scene can take several (race 
 
 ### Race overlays
 
-Only races that can be born outside their homeland need an overlay. Forced races (Skypiean, Kuja, Celestial Dragon, Giant, Mink) are already covered by their birthplace scene.
+Only races that can be born outside their homeland need an overlay. Forced/homeland-locked races (Skypiean, Kuja, Celestial Dragon, Giant, Mink, Fishman, Merfolk, Dwarf) are covered by their birthplace scene; the "outside homeland" rows below are kept as hooks if non-homeland starts are ever opened.
 
 | Race | Overlay beat | Starting flags and hooks |
 |---|---|---|

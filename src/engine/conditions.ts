@@ -1,4 +1,5 @@
 import { DEVIL_FRUITS_BY_ID } from '../content/devilFruits';
+import { monthIndex, parseDate } from './clock';
 import type { Conditions } from '../content/schema';
 import type { FlagValue, GameState } from './types';
 
@@ -14,7 +15,13 @@ export function checkConditions(state: GameState, c: Conditions | undefined): bo
   const ch = state.character;
 
   if (!inRange(ch.age, c.age)) return false;
-  if (!inRange(state.year, c.year)) return false;
+  if (!inRange(state.date.year, c.year)) return false;
+  if (c.date) {
+    const now = monthIndex(state.date);
+    if (c.date.min !== undefined && now < monthIndex(parseDate(c.date.min))) return false;
+    if (c.date.max !== undefined && now > monthIndex(parseDate(c.date.max))) return false;
+  }
+  if (c.month && !c.month.includes(state.date.month)) return false;
   if (c.region && !c.region.includes(ch.region)) return false;
   if (c.birthplace && !c.birthplace.includes(ch.birthplace)) return false;
   if (c.race && !c.race.includes(ch.race)) return false;

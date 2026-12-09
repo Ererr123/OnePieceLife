@@ -76,11 +76,28 @@ export function parseRange(value: unknown): unknown {
   return value; // let the schema report it
 }
 
+/**
+ * "1522-02+" → { min }, "<=1523-10" → { max }, "1522-02 to 1523-10" →
+ * { min, max }, "1522-02" → that month only. Objects pass through unchanged.
+ */
+export function parseDateRange(value: unknown): unknown {
+  if (typeof value !== 'string') return value;
+  const v = value.trim();
+  let m: RegExpMatchArray | null;
+  if ((m = v.match(/^(\d{4}-\d{2})\s*\+$/))) return { min: m[1] };
+  if ((m = v.match(/^(?:<=|≤)\s*(\d{4}-\d{2})$/))) return { max: m[1] };
+  if ((m = v.match(/^(\d{4}-\d{2})\s*(?:to|–|\.\.)\s*(\d{4}-\d{2})$/))) return { min: m[1], max: m[2] };
+  if ((m = v.match(/^(\d{4}-\d{2})$/))) return { min: m[1], max: m[1] };
+  return value; // let the schema report it
+}
+
 /** Expands condition shorthands; anything unrecognised is left for the schema to reject. */
 export function normalizeConditions(input: unknown): unknown {
   if (!input || typeof input !== 'object' || Array.isArray(input)) return input;
   const c: Record<string, unknown> = { ...(input as Record<string, unknown>) };
   for (const k of RANGE_KEYS) if (k in c) c[k] = parseRange(c[k]);
+  if ('date' in c) c.date = parseDateRange(c.date);
+  if (typeof c.month === 'number') c.month = [c.month];
   if (c.stats && typeof c.stats === 'object') {
     c.stats = Object.fromEntries(Object.entries(c.stats as object).map(([k, v]) => [k, parseRange(v)]));
   }
@@ -147,6 +164,10 @@ export function parseEffectsLine(text: string, line: number, into: Record<string
     } else if ((m = token.match(new RegExp(`^(health|xp|bounty)\\s*${NUM}$`, 'i')))) {
       const key = m[1]!.toLowerCase();
       into[key] = (into[key] ?? 0) + toNumber(m[2]!);
+    } else if ((m = token.match(new RegExp(`^([a-z]+)\\s+progress\\s*${NUM}$`, 'i'))) && STAT_ALIASES[m[1]!.toLowerCase()]) {
+      // "strength progress +40": training progress, not a flat point.
+      const stat = STAT_ALIASES[m[1]!.toLowerCase()]!;
+      (into.progress ??= {})[stat] = (into.progress[stat] ?? 0) + toNumber(m[2]!);
     } else if ((m = token.match(new RegExp(`^([a-z]+)\\s*${NUM}$`, 'i'))) && STAT_ALIASES[m[1]!.toLowerCase()]) {
       const stat = STAT_ALIASES[m[1]!.toLowerCase()]!;
       (into.stats ??= {})[stat] = (into.stats[stat] ?? 0) + toNumber(m[2]!);

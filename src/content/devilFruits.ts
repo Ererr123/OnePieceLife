@@ -126,7 +126,7 @@ export const DEVIL_FRUITS: DevilFruitDef[] = [
       'Translucent body: nearly invisible when still',
       'Boneless: squeeze through gaps, shrug off blunt hits',
       '+1 Agility, +1 Endurance',
-      'Endurance trainable up to 22',
+      'Endurance natural limit 22',
     ],
     drawbacks: ['A sea creature that can never swim again'],
     effects: {
@@ -147,7 +147,7 @@ export const DEVIL_FRUITS: DevilFruitDef[] = [
       'Ancient Zoan durability and recovery',
       'Crushing coils and a swallowing bite',
       '+2 Strength, +1 Endurance',
-      'Strength trainable up to 24',
+      'Strength natural limit 24',
     ],
     drawbacks: ['Cold-blooded: sluggish in cold climates', '-1 Agility'],
     effects: {

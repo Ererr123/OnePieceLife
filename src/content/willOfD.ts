@@ -19,7 +19,7 @@ export const WILL_OF_D: {
   blurb:
     'A hidden letter in your name, carried by a bloodline the World Government fears. Those who bear it tend to change the world, and to smile when they die.',
   advantages: [
-    '+2 Willpower, trainable up to 22',
+    '+2 Willpower (natural limit 22)',
     'Advantage on Willpower checks',
     "Conqueror's Haki aptitude",
     'Smiles in the face of death',

@@ -14,8 +14,9 @@ import { PAST_LIVES } from '../content/pastLives';
 import { RACES_DATA } from '../content/races';
 import type { Conditions, Effects, GameEvent } from '../content/schema';
 import { WILL_OF_D } from '../content/willOfD';
+import { addMonths, formatDate, monthsBetween, MONTH_SHORT, parseDate } from '../engine/clock';
 import { checkConditions } from '../engine/conditions';
-import { newLife } from '../engine/life';
+import { cooldownMonths, newLife } from '../engine/life';
 import { CANON_START_YEAR, DEFAULT_BIRTH_YEAR } from '../engine/timeline';
 import { GENDERS, type GameState } from '../engine/types';
 
@@ -28,6 +29,14 @@ function rangeText(r: Range): string {
   const f = (n: number) => (Math.abs(n) >= 10_000 ? n.toLocaleString('en-US') : String(n));
   if (r.min !== undefined && r.max !== undefined) return r.min === r.max ? f(r.min) : `${f(r.min)}–${f(r.max)}`;
   if (r.min !== undefined) return `${f(r.min)}+`;
+  if (r.max !== undefined) return `up to ${f(r.max)}`;
+  return 'any';
+}
+
+function dateRangeText(r: { min?: string; max?: string }): string {
+  const f = (d: string) => formatDate(parseDate(d));
+  if (r.min !== undefined && r.max !== undefined) return r.min === r.max ? f(r.min) : `${f(r.min)}–${f(r.max)}`;
+  if (r.min !== undefined) return `${f(r.min)} on`;
   if (r.max !== undefined) return `up to ${f(r.max)}`;
   return 'any';
 }
@@ -47,6 +56,8 @@ export function conditionLines(c: Conditions | undefined): ConditionLine[] {
   const add = (label: string, part: Conditions) => out.push({ label, part });
   if (c.age) add(`age ${rangeText(c.age)}`, { age: c.age });
   if (c.year) add(`year ${rangeText(c.year)}`, { year: c.year });
+  if (c.date) add(`date ${dateRangeText(c.date)}`, { date: c.date });
+  if (c.month) add(`in ${c.month.map((m) => MONTH_SHORT[m - 1]).join(' or ')}`, { month: c.month });
   if (c.region) add(`region: ${c.region.join(' or ')}`, { region: c.region });
   if (c.birthplace) add(`born in ${c.birthplace.join(' or ')}`, { birthplace: c.birthplace });
   if (c.race) add(`race: ${c.race.join(' or ')}`, { race: c.race });
@@ -88,7 +99,9 @@ export function blockers(state: GameState, e: GameEvent): string[] {
   const out: string[] = [];
   const last = state.eventHistory[e.id];
   if (last !== undefined && e.once) out.push('already happened this life (once: true)');
-  else if (last !== undefined && state.year - last < Math.max(1, e.cooldown)) out.push(`on cooldown until ${last + Math.max(1, e.cooldown)}`);
+  else if (last !== undefined && monthsBetween(last, state.date) < cooldownMonths(e)) {
+    out.push(`on cooldown until ${formatDate(addMonths(last, cooldownMonths(e)))}`);
+  }
   if (e.choices?.length && !e.choices.some((ch) => checkConditions(state, ch.requires))) {
     out.push('every choice is hidden by its "requires"');
   }
@@ -104,9 +117,9 @@ export function blockers(state: GameState, e: GameEvent): string[] {
  */
 function fixedPart(c: Conditions | undefined): Conditions {
   if (!c) return {};
-  const { age, year, region, birthplace, race, gender } = c;
+  const { age, year, date, month, region, birthplace, race, gender } = c;
   return Object.fromEntries(
-    Object.entries({ age, year, region, birthplace, race, gender }).filter(([, v]) => v !== undefined),
+    Object.entries({ age, year, date, month, region, birthplace, race, gender }).filter(([, v]) => v !== undefined),
   ) as Conditions;
 }
 
@@ -157,12 +170,16 @@ export function findUnreachable(content: Content): GameEvent[] {
     const c = fixedPart(e.conditions);
     if (!Object.keys(c).length) return false;
     return !samples!.some((base) => {
-      // Try every age this character could live to.
+      // Try every age this character could live to, in every month: a
+      // birthday can fall in any month, so an age spans two calendar years.
       const s: GameState = { ...base, character: { ...base.character } };
+      const months = c.date || c.month ? 24 : 1;
       for (let age = base.character.age; age <= MAX_AGE; age++) {
         s.character.age = age;
-        s.year = base.character.birthYear + age;
-        if (checkConditions(s, c)) return true;
+        for (let i = 0; i < months; i++) {
+          s.date = addMonths({ year: base.character.birthYear + age, month: 1 }, i);
+          if (checkConditions(s, c)) return true;
+        }
       }
       return false;
     });
@@ -261,7 +278,7 @@ export function flagReport(content: Content): { flags: FlagReport; worldFlags: F
 
 export interface YearCoverage {
   year: number;
-  /** Events limited to a year range that includes this year. */
+  /** Events limited to a year or date range that includes (part of) this year. */
   dated: GameEvent[];
 }
 
@@ -271,14 +288,20 @@ export function timelineCoverage(content: Content, from = DEFAULT_BIRTH_YEAR, to
   /** Events with no year (or age) limit: they can fire in any year. */
   undated: GameEvent[];
 } {
-  const undated = content.events.filter((e) => !e.conditions?.year);
+  const undated = content.events.filter((e) => !e.conditions?.year && !e.conditions?.date);
   const years: YearCoverage[] = [];
   for (let year = from; year <= to; year++) {
     years.push({
       year,
       dated: content.events.filter((e) => {
         const y = e.conditions?.year;
-        return !!y && (y.min === undefined || year >= y.min) && (y.max === undefined || year <= y.max);
+        const d = e.conditions?.date;
+        if (!y && !d) return false;
+        const inYear = !y || ((y.min === undefined || year >= y.min) && (y.max === undefined || year <= y.max));
+        const inDate =
+          !d ||
+          ((d.min === undefined || year >= parseDate(d.min).year) && (d.max === undefined || year <= parseDate(d.max).year));
+        return inYear && inDate;
       }),
     });
   }

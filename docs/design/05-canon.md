@@ -102,8 +102,8 @@ Keystones are the few milestones whose break shakes the whole timeline. Each has
 | **Ace dies at Marineford** | Saving him changes the 3D2Y message, the Two Years, and Luffy's growth. |
 | **Whitebeard dies at Marineford** | Saving him keeps the Tremor-Tremor Fruit from Blackbeard. |
 | **Blackbeard takes the Dark-Dark Fruit** | Stopping him (killing Teach early or protecting Thatch) erases the Blackbeard Pirates' entire future. |
-| **Kaido falls at Wano** | |
-| **Vegapunk's broadcast** | |
+| **Kaido falls at Wano** | Wano stays closed under Kaido and Orochi; Luffy doesn't awaken Nika or become an Emperor on schedule. |
+| **Vegapunk's broadcast** | The world never learns the Void Century truth or the rising sea; the Final Saga shifts without that revelation. |
 
 ### The hero slot
 
@@ -132,7 +132,7 @@ The tracker scores every arc. Below is the **complete arc list**, each with its 
 | **Flevance** | Flevance destroyed (6) · Law joins Doflamingo (7) · Corazon dies (7) · Law eats the Op-Op Fruit (8) |
 | **Fisher Tiger** | Mary Geoise raid (7) · Boa sisters freed (6) · Tiger dies refusing blood (6) |
 | **Fish-Man Island** | Otohime assassinated (7) · Arlong goes to East Blue (6) |
-| **East Blue childhoods** | Shanks loses his arm saving Luffy (6) · **Luffy eats the Gum-Gum Fruit (10, K)** · Sabo shot and taken by Dragon (6) · Kuina dies (4) · Baratie founded (4) · Bell-mère killed by Arlong (6) |
+| **East Blue childhoods** | Shanks loses his arm saving Luffy (6) · **Luffy eats the Gum-Gum Fruit (10, K)** · **Shanks gives Luffy the hat (7, K)** · Sabo shot and taken by Dragon (6) · Kuina dies (4) · Baratie founded (4) · Bell-mère killed by Arlong (6) |
 | **Dressrosa's fall** | Doflamingo's coup (8) · Scarlet killed (5) · Kyros made a toy (5) |
 | **Tom** | Tom framed and taken (6) · Franky "dies" and becomes a cyborg (5) |
 | **Skypiea's fall** | Enel conquers Skypiea (7) |
@@ -188,7 +188,7 @@ The tracker scores every arc. Below is the **complete arc list**, each with its 
 | **Wano** | Yasuie executed (5) · Onigashima raid (8) · Kaido defeated (10, K) · Big Mom defeated (8) · Luffy awakens Nika (9) · Wano's borders open (7) |
 | **Reverie** | Cobra killed (7) · Warlords abolished (8) · Sabo framed (6) · Lulusia erased (7) |
 | **Post-Wano** | Luffy named an Emperor (8) · Cross Guild founded (6) · Koby captured by Blackbeard (5) |
-| **Egghead** | Vegapunk's broadcast (9) · Vegapunk killed (8) · Saturn's death (6) · Kuma reaches Bonney (6) · Garp captured at Hachinosu (6) |
+| **Egghead** | **Vegapunk's broadcast (9, K)** · Vegapunk killed (8) · Saturn's death (6) · Kuma reaches Bonney (6) · Garp captured at Hachinosu (6) |
 | **Elbaf** | *tentative* |
 
 ### Act III: The Final Saga

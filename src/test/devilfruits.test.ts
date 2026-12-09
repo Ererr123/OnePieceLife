@@ -11,7 +11,7 @@ import { migrateGame } from '../engine/save';
 import { INITIAL_META, newAchievements } from '../engine/meta';
 import { naturalLimit } from '../engine/stats';
 import { STAT_KEYS, type GameState } from '../engine/types';
-import { EMPTY_CONTENT, fixtureContent, freshLife, lifeInput, playLife } from './fixtures';
+import { EMPTY_CONTENT, fixtureContent, freshLife, freshV9, lifeInput, playLife } from './fixtures';
 
 const RICH = { ...INITIAL_META, totalPrestigeEarned: 1000 };
 const STAT_NAMES = ['Strength', 'Agility', 'Endurance', 'Intellect', 'Charisma', 'Willpower'];
@@ -52,7 +52,7 @@ describe('devil fruit data', () => {
       expect(statsInText([...f.advantages, ...f.drawbacks])).toEqual(f.effects.stats ?? {});
       for (const [k, bonus] of Object.entries(f.capBonus ?? {})) {
         const label = STAT_NAMES[STAT_KEYS.indexOf(k as never)]!;
-        expect(f.advantages.join(' ')).toContain(`${label} trainable up to ${20 + bonus}`);
+        expect(f.advantages.join(' ')).toContain(`${label} natural limit ${20 + bonus}`);
       }
     });
   }
@@ -262,8 +262,8 @@ describe('carried fruits', () => {
   });
 
   it('older saves get an empty bag', () => {
-    const { heldFruits: _h, ...character } = freshLife().character;
-    const g = migrateGame({ ...freshLife(), version: 6, character } as unknown as GameState)!;
+    const { heldFruits: _h, ...character } = freshV9().character;
+    const g = migrateGame({ ...freshV9(), version: 6, character } as unknown as GameState)!;
     expect(g.character.heldFruits).toEqual([]);
   });
 });

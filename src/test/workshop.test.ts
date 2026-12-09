@@ -25,7 +25,7 @@ describe('Event Workshop: test character', () => {
       worldFlags: 'changed_x',
     });
     expect(s.character.age).toBe(9);
-    expect(s.year).toBe(s.character.birthYear + 9);
+    expect(s.date).toEqual({ year: s.character.birthYear + 9, month: 1 });
     expect(s.character.stats.intellect).toBe(17);
     expect(s.character.flags).toMatchObject({ amber_lead_syndrome: true, met_law: true, debt: 3 });
     expect(s.worldFlags).toEqual({ changed_x: true });
@@ -62,7 +62,7 @@ describe('Event Workshop: explaining conditions', () => {
       { id: 'once', title: 't', text: 'x', once: true },
       { id: 'hidden', title: 't', text: 'x', choices: [{ text: 'c', requires: { bounty: { min: 1 } }, result: outcome('o') }] },
     ]);
-    const fired = { ...s, eventHistory: { once: s.year } };
+    const fired = { ...s, eventHistory: { once: s.date } };
     expect(blockers(fired, content.eventsById.get('once')!)).toEqual(['already happened this life (once: true)']);
     expect(blockers(s, content.eventsById.get('hidden')!)).toEqual(['every choice is hidden by its "requires"']);
   });
@@ -123,6 +123,13 @@ describe('Event Workshop: coverage', () => {
     const { years, undated } = timelineCoverage(content, 1509, 1512);
     expect(years.map((y) => [y.year, y.dated.length])).toEqual([[1509, 0], [1510, 1], [1511, 1], [1512, 0]]);
     expect(undated.map((e) => e.id)).toEqual(['b']);
+  });
+
+  it('counts dated events (YYYY-MM windows) in every year they touch', () => {
+    const content = fixtureContent([{ id: 'd', title: 't', text: 'x', conditions: { date: { min: '1510-11', max: '1511-02' } } }]);
+    const { years, undated } = timelineCoverage(content, 1509, 1512);
+    expect(years.map((y) => [y.year, y.dated.length])).toEqual([[1509, 0], [1510, 1], [1511, 1], [1512, 0]]);
+    expect(undated).toEqual([]);
   });
 
   it('the real content has no unreachable events or missing flags', () => {

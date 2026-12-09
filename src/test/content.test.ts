@@ -11,10 +11,11 @@ describe('content loading', () => {
 
   it('every real event can be survived by a bot without soft-locking', () => {
     const content = getContent();
+    // Forty years reaches well past canon; whole lives of months are slow to run 50 times.
     for (let seed = 1; seed <= 50; seed++) {
-      expect(() => playLife(content, seed)).not.toThrow();
+      expect(() => playLife(content, seed, 40)).not.toThrow();
     }
-  });
+  }, 30_000);
 
   it('reports the file and path for invalid ids', () => {
     expect(() => buildContent({ 'bad.yaml': '- id: Bad-Id\n  title: x\n  text: y\n' })).toThrow(

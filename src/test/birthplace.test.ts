@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { BIRTHPLACES, birthplaceLines, getBirthplace, OHARA_EXTRA_YEARS } from '../content/birthplaces';
 import { effectsSchema } from '../content/schema';
 import {
-  ageUp,
+  advanceMonth,
   BASE_CREATION_POINTS,
   BASE_STAT,
   creationPoints,
@@ -26,7 +26,7 @@ import {
 } from '../engine/timeline';
 import { REGIONS, type GameState, type NewLifeInput } from '../engine/types';
 import { produce } from 'immer';
-import { EMPTY_CONTENT as EMPTY, fixtureContent, freshLife, lifeInput, playLife } from './fixtures';
+import { EMPTY_CONTENT as EMPTY, fixtureContent, freshLife, freshV9, lifeInput, passYear, playLife } from './fixtures';
 
 const statsWith = (k: keyof ReturnType<typeof emptyStats>, n: number) => ({ ...emptyStats(), [k]: n });
 
@@ -118,8 +118,8 @@ describe('forced traits', () => {
     const content = fixtureContent([
       { id: 'nb', title: 'NB', text: 'x', priority: true, conditions: { gender: 'nonbinary' }, effects: {} },
     ]);
-    expect(ageUp(s, content).eventHistory.nb).toBeDefined();
-    expect(ageUp(freshLife({ gender: 'male' }), content).eventHistory.nb).toBeUndefined();
+    expect(advanceMonth(s, content).eventHistory.nb).toBeDefined();
+    expect(advanceMonth(freshLife({ gender: 'male' }), content).eventHistory.nb).toBeUndefined();
   });
 
   it('other birthplaces respect the chosen gender', () => {
@@ -174,9 +174,9 @@ describe('event conditions on birthplace', () => {
   ]);
 
   it('fire only for matching characters', () => {
-    expect(ageUp(freshLife({ birthplace: 'dressrosa' }), content).eventHistory.dressrosa_coup).toBeDefined();
-    expect(ageUp(freshLife({ birthplace: 'loguetown' }), content).eventHistory.dressrosa_coup).toBeUndefined();
-    expect(ageUp(freshLife({ birthplace: 'amazon_lily' }), content).eventHistory.kuja_only).toBeDefined();
+    expect(advanceMonth(freshLife({ birthplace: 'dressrosa' }), content).eventHistory.dressrosa_coup).toBeDefined();
+    expect(advanceMonth(freshLife({ birthplace: 'loguetown' }), content).eventHistory.dressrosa_coup).toBeUndefined();
+    expect(advanceMonth(freshLife({ birthplace: 'amazon_lily' }), content).eventHistory.kuja_only).toBeDefined();
   });
 
   it('content referencing an unknown birthplace fails validation', () => {
@@ -214,7 +214,7 @@ describe('Ohara route', () => {
   });
 
   it('gets 4 extra years of play before canon, shown in its perks', () => {
-    const extra = freshLife().year - ohara().year;
+    const extra = freshLife().date.year - ohara().date.year;
     expect(extra).toBe(4);
     expect(OHARA_EXTRA_YEARS).toBe(extra);
     expect(birthplaceLines(getBirthplace('ohara')).join(' ')).toContain('+4 extra years');
@@ -226,14 +226,14 @@ describe('Ohara route', () => {
 
   it('starts during the Buster Call', () => {
     const s = ohara();
-    expect(s.year).toBe(OHARA_BUSTER_CALL_YEAR);
-    expect(s.character.age).toBe(s.year - s.character.birthYear);
+    expect(s.date.year).toBe(OHARA_BUSTER_CALL_YEAR);
+    expect(s.character.age).toBe(s.date.year - s.character.birthYear);
     expect(s.log[0]!.text).toMatch(/Buster Call/);
   });
 
   it('reaches age 26 in 1522 after aging up', () => {
     let s = ohara();
-    while (s.year < CANON_START_YEAR) s = ageUp(s, EMPTY);
+    while (s.date.year < CANON_START_YEAR) s = passYear(s, EMPTY);
     expect(s.character.age).toBe(26);
   });
 
@@ -267,7 +267,7 @@ describe('other routes keep the default timeline', () => {
 
   it('a default MC actually reaches 22 in 1522 by aging up', () => {
     let s = freshLife();
-    while (s.year < CANON_START_YEAR) s = ageUp(s, EMPTY);
+    while (s.date.year < CANON_START_YEAR) s = passYear(s, EMPTY);
     expect(s.character.age).toBe(22);
   });
 });
@@ -280,8 +280,8 @@ describe('save migration', () => {
 
   it('upgrades a v3 life: removed Long tribes become Human, variant races get a default type', () => {
     const v3 = (race: string, over: Partial<NewLifeInput> = {}) => {
-      const { raceVariant: _, ...character } = freshLife(over).character;
-      return { ...freshLife(over), version: 3, character: { ...character, race } } as unknown as GameState;
+      const { raceVariant: _, ...character } = freshV9(over).character;
+      return { ...freshV9(over), version: 3, character: { ...character, race } } as unknown as GameState;
     };
     const longarm = migrateGame(v3('longarm'))!;
     expect(longarm.character.race).toBe('human');
@@ -292,8 +292,8 @@ describe('save migration', () => {
   });
 
   it('upgrades a v2 life by adding startingBounty = 0', () => {
-    const { startingBounty: _, ...character } = freshLife().character;
-    const v2 = { ...freshLife(), version: 2, character } as unknown as GameState;
+    const { startingBounty: _, ...character } = freshV9().character;
+    const v2 = { ...freshV9(), version: 2, character } as unknown as GameState;
     const migrated = migrateGame(v2)!;
     expect(migrated.version).toBe(SAVE_VERSION);
     expect(migrated.character.startingBounty).toBe(0);
@@ -303,11 +303,14 @@ describe('save migration', () => {
 describe('Amber Lead Syndrome', () => {
   const content = getContent();
   const flevance = () => freshLife({ birthplace: 'flevance' });
-  /** Ages a life year by year, always picking the given choice when an event asks. */
+  /** Lives birthday to birthday, always picking the given choice when an event asks. */
   const live = (s: GameState, years: number, choice: number) => {
     for (let i = 0; i < years && s.character.alive; i++) {
-      s = ageUp(s, content);
-      if (s.pendingEvent) s = resolveChoice(s, content, choice);
+      const age = s.character.age;
+      while (s.character.alive && s.character.age === age) {
+        s = advanceMonth(s, content);
+        while (s.pendingEvent) s = resolveChoice(s, content, choice);
+      }
     }
     return s;
   };

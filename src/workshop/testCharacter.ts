@@ -13,6 +13,8 @@ export interface TestSetup {
   raceVariant: string | null;
   gender: Gender;
   age: number;
+  /** 1–12: the month of the test date (the character's birthday is in January). */
+  month: number;
   willOfD: boolean;
   pastLife: string;
   devilFruit: string | null;
@@ -30,6 +32,7 @@ export const DEFAULT_SETUP: TestSetup = {
   raceVariant: null,
   gender: 'male',
   age: 6,
+  month: 1,
   willOfD: false,
   pastLife: 'office_worker',
   devilFruit: null,
@@ -63,7 +66,8 @@ const RICH = { ...INITIAL_META, totalPrestigeEarned: 10_000 };
 /**
  * Builds a game state for testing events: a real new life for the birthplace
  * and race (so their flags and starting effects apply), then the form's age,
- * stats, money, fruit and flags laid on top. Year = birth year + age.
+ * stats, money, fruit and flags laid on top. The birthday is in January, so
+ * the date is (birth year + age, the form's month).
  */
 export function buildTestState(setup: TestSetup): GameState {
   const race = resolveRace(setup.birthplace, setup.race);
@@ -78,6 +82,8 @@ export function buildTestState(setup: TestSetup): GameState {
       raceVariant,
       pastLife: setup.pastLife,
       allocation: emptyStats(),
+      birthMonth: 1,
+      birthDay: 1,
       seed: 1,
     },
     RICH,
@@ -85,7 +91,7 @@ export function buildTestState(setup: TestSetup): GameState {
   return produce(base, (s) => {
     const ch = s.character;
     ch.age = setup.age;
-    s.year = ch.birthYear + setup.age;
+    s.date = { year: ch.birthYear + setup.age, month: setup.month };
     ch.willOfD = setup.willOfD;
     ch.devilFruit = setup.devilFruit;
     ch.stats = { ...setup.stats };
@@ -96,5 +102,7 @@ export function buildTestState(setup: TestSetup): GameState {
     s.log = [];
     s.pendingEvent = null;
     s.eventHistory = {};
+    s.eventQueue = [];
+    s.eventStreak = 0;
   });
 }

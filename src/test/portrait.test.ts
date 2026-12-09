@@ -4,7 +4,7 @@ import { INITIAL_META } from '../engine/meta';
 import { isValidPortrait, MAX_PORTRAIT_CHARS, setPortrait } from '../engine/portrait';
 import { exportSave, importSave, migrateGame } from '../engine/save';
 import type { GameState } from '../engine/types';
-import { freshLife, lifeInput } from './fixtures';
+import { freshLife, freshV9, lifeInput } from './fixtures';
 
 const jpeg = (chars = 1000) => `data:image/jpeg;base64,${'A'.repeat(chars)}`;
 
@@ -44,8 +44,8 @@ describe('wanted poster photo', () => {
   });
 
   it('v8 saves gain an empty photo', () => {
-    const { portrait: _, ...character } = freshLife().character;
-    const v8 = { ...freshLife(), version: 8, character } as unknown as GameState;
+    const { portrait: _, ...character } = freshV9().character;
+    const v8 = { ...freshV9(), version: 8, character } as unknown as GameState;
     const migrated = migrateGame(v8)!;
     expect(migrated.version).toBe(SAVE_VERSION);
     expect(migrated.character.portrait).toBeNull();

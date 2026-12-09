@@ -1,7 +1,7 @@
 import { produce } from 'immer';
 import { describe, expect, it } from 'vitest';
 import { applyEffects } from '../engine/effects';
-import { ACTIONS, ageUp, checkChance, doAction, newLife, SAVE_VERSION, spendAsi } from '../engine/life';
+import { advance, checkChance, newLife, SAVE_VERSION, setAction, spendAsi } from '../engine/life';
 import { INITIAL_META } from '../engine/meta';
 import { Rng } from '../engine/rng';
 import { migrateGame } from '../engine/save';
@@ -19,13 +19,16 @@ import {
   rollChance,
   STAT_MAX,
   STARTING_MAX,
-  LIMIT_BREAK_COST,
+  LIMIT_BREAK_SCALE,
+  trainingWall,
   naturalLimit,
   trainingThreshold,
+  TRAINING_SCALE,
   XP_TABLE,
 } from '../engine/stats';
+import { availableActivities } from '../engine/activities';
 import { STAT_KEYS, type GameState, type StatKey, type Stats } from '../engine/types';
-import { EMPTY_CONTENT, fixtureContent, freshLife, lifeInput } from './fixtures';
+import { EMPTY_CONTENT, fixtureContent, freshLife, freshV9, lifeInput, playMonth } from './fixtures';
 
 const alloc = (over: Partial<Stats> = {}): Stats => ({ ...Object.fromEntries(STAT_KEYS.map((k) => [k, 0])), ...over }) as Stats;
 
@@ -111,32 +114,57 @@ describe('natural limits', () => {
   });
 
   it('progress carries over and higher scores need more of it', () => {
-    expect(trainingThreshold(8)).toBe(8);
-    expect(trainingThreshold(19)).toBe(19);
-    expect(trainingThreshold(20)).toBe(20 * LIMIT_BREAK_COST); // past the limit
-    expect(trainingThreshold(20, 24)).toBe(20); // a giant's strength
+    expect(trainingThreshold(8)).toBe(8 * TRAINING_SCALE);
+    expect(trainingThreshold(19)).toBe(19 * TRAINING_SCALE);
+    expect(trainingThreshold(20)).toBe(20 * LIMIT_BREAK_SCALE); // past the limit
+    expect(trainingThreshold(20, 24)).toBe(20 * TRAINING_SCALE); // a giant's strength
     const s = produce(freshLife(), (d) => {
-      expect(addTraining(d.character, 'strength', 8 + 9 + 3)).toBe(2);
+      expect(addTraining(d.character, 'strength', (8 + 9) * TRAINING_SCALE + 3)).toBe(2);
     });
     expect(s.character.stats.strength).toBe(10);
     expect(s.character.training.strength).toBe(3);
   });
 
-  it('training past the natural limit is slower but keeps going, up to 30', () => {
+  it('training past the natural limit is much slower and stops at the wall (limit + 5)', () => {
+    const month = (x: GameState) => playMonth(x, EMPTY_CONTENT, 'train_strength', 'rest');
     let s = produce(freshLife(), (d) => {
       d.character.stats.strength = 20;
-      d.character.training.strength = 39;
+      d.character.training.strength = trainingThreshold(20) - 1;
       d.character.age = 20;
     });
-    s = doAction(s, 'train_strength');
+    s = month(s);
     expect(s.character.stats.strength).toBe(21);
     expect(s.log.some((l) => /past your natural limits/.test(l.text))).toBe(true);
-    s = produce(s, (d) => void (d.character.stats.strength = 30));
-    const before = s;
-    s = doAction(s, 'train_strength');
-    expect(s.character.stats.strength).toBe(30);
-    expect(s.log.some((l) => /as high as it can go/.test(l.text))).toBe(true);
-    expect(s.actionsLeft).toBe(before.actionsLeft - 1);
+    s = produce(s, (d) => {
+      d.character.stats.strength = 24;
+      d.character.training.strength = trainingThreshold(24) - 1;
+    });
+    s = month(s);
+    expect(s.character.stats.strength).toBe(25);
+    expect(s.log.some((l) => /as far as training alone can take it/.test(l.text))).toBe(true);
+    s = month(s);
+    expect(s.character.stats.strength).toBe(25);
+    expect(s.character.training.strength).toBe(0); // nothing more to gain
+  });
+
+  it('the wall moves with the natural limit, never past 30', () => {
+    const human = freshLife().character;
+    expect(trainingWall(human, 'strength')).toBe(25);
+    const giant = { ...human, race: 'giant' as const, raceVariant: null };
+    expect(trainingWall(giant, 'strength')).toBe(Math.min(STAT_MAX, naturalLimit(giant, 'strength') + 5));
+    expect(trainingWall({ ...human, race: 'lunarian' as const, raceVariant: null }, 'endurance')).toBe(29);
+    for (const race of ['giant', 'oni', 'buccaneer', 'lunarian'] as const) {
+      const ch = { ...human, race, raceVariant: null, willOfD: true };
+      for (const k of STAT_KEYS) expect(trainingWall(ch, k)).toBeLessThanOrEqual(STAT_MAX);
+    }
+  });
+
+  it('events still go past the wall', () => {
+    const s = produce(freshLife(), (d) => {
+      d.character.stats.strength = 25;
+      applyEffects(d, { stats: { strength: 3 } });
+    });
+    expect(s.character.stats.strength).toBe(28);
   });
 });
 
@@ -148,13 +176,11 @@ describe('levels and ASIs', () => {
     expect(levelForXp(1e9)).toBe(20);
   });
 
-  it('actions and years grant XP', () => {
-    let s = doAction(freshLife(), 'rest');
-    expect(s.character.xp).toBe(5);
-    s = doAction(s, 'train_strength');
-    expect(s.character.xp).toBe(15); // training teaches more
-    s = ageUp(s, EMPTY_CONTENT);
-    expect(s.character.xp).toBe(30);
+  it('slots and birthdays grant XP', () => {
+    let s = playMonth(freshLife(), EMPTY_CONTENT, 'train_strength', 'rest');
+    expect(s.character.xp).toBe(3); // training teaches more (2) than resting (1)
+    for (let i = 0; i < 11; i++) s = playMonth(s, EMPTY_CONTENT, 'train_strength', 'rest');
+    expect(s.character.xp).toBe(12 * 3 + 15); // and each birthday adds 15
   });
 
   it('event XP levels you up and grants ASI points at levels 4, 8, 12, 16, 19', () => {
@@ -165,15 +191,15 @@ describe('levels and ASIs', () => {
     expect(s.log.filter((l) => l.text.startsWith('You reached level')).length).toBe(7);
   });
 
-  it('ASI points raise a score by one, past the natural limit, up to 30', () => {
+  it('ASI points raise a score by one, past the natural limit, up to the training wall', () => {
     let s = produce(freshLife(), (d) => {
       d.character.asiPoints = 2;
-      d.character.stats.strength = 29;
+      d.character.stats.strength = 24;
     });
     s = spendAsi(s, 'strength');
-    expect(s.character.stats.strength).toBe(30);
+    expect(s.character.stats.strength).toBe(25);
     expect(s.character.asiPoints).toBe(1);
-    expect(spendAsi(s, 'strength')).toBe(s); // maxed
+    expect(spendAsi(s, 'strength')).toBe(s); // at the wall
     s = spendAsi(s, 'agility');
     expect(s.character.asiPoints).toBe(0);
     expect(spendAsi(s, 'agility')).toBe(s); // none left
@@ -246,21 +272,26 @@ describe('checks', () => {
  * already outclass the human peak, before story events, Haki or devil fruits
  * add more on top.
  */
-describe('pacing (routine play, no story events)', () => {
-  /** Plays to `age` training only `focus`, or cycling every score, or at random. */
+describe('pacing (steady play, no story events)', () => {
+  /**
+   * Plays to `age` training for the first two weeks of each month and living
+   * a little for the second: training only `focus`, or a different score each
+   * month, or two random actions every six months.
+   */
   function playTo(age: number, mode: StatKey | 'spread' | 'random', seed = 3): GameState {
     let s = freshLife({ seed, allocation: alloc({ strength: 7, agility: 4, endurance: 2 }) });
     const bot = new Rng(seed);
     let i = 0;
     while (s.character.age < age) {
-      while (s.actionsLeft > 0) {
-        const id =
-          mode === 'random'
-            ? ACTIONS.filter((a) => s.character.age >= a.minAge)[bot.int(0, 6)]!.id
-            : (`train_${mode === 'spread' ? STAT_KEYS[i++ % 6]! : mode}` as const);
-        s = doAction(s, id);
+      if (mode === 'random') {
+        const options = availableActivities(s.character);
+        const pick = () => options[bot.int(0, options.length - 1)]!.id;
+        const [first, second] = [pick(), pick()];
+        for (let m = 0; m < 6 && s.character.alive; m++) s = playMonth(s, EMPTY_CONTENT, first, second);
+      } else {
+        const stat = mode === 'spread' ? STAT_KEYS[i++ % 6]! : mode;
+        s = playMonth(s, EMPTY_CONTENT, `train_${stat}`, 'live');
       }
-      s = ageUp(s, EMPTY_CONTENT);
       if (!s.character.alive) throw new Error('died before ' + age);
     }
     return s;
@@ -273,29 +304,46 @@ describe('pacing (routine play, no story events)', () => {
     for (const seed of [1, 2, 3]) expect(levelForXp(playTo(22, 'random', seed).character.xp)).toBeGreaterThanOrEqual(5);
   });
 
-  it('a focused trainer passes the human peak by canon and keeps climbing', () => {
-    expect(playTo(17, 'strength').character.stats.strength).toBeGreaterThanOrEqual(19);
+  it('a focused trainer is strong young, passes the human peak and climbs slowly to the wall', () => {
+    expect(playTo(12, 'strength').character.stats.strength).toBeGreaterThanOrEqual(19);
+    expect(playTo(15, 'strength').character.stats.strength).toBeGreaterThanOrEqual(HUMAN_CAP);
     const at22 = playTo(22, 'strength').character.stats.strength;
     expect(at22).toBeGreaterThan(HUMAN_CAP);
+    // Momentum and the inspired bonus (docs/design/15-growth.md) make steady training pay.
+    expect(at22).toBeLessThanOrEqual(24);
     const at45 = playTo(45, 'strength').character.stats.strength;
-    expect(at45).toBeGreaterThan(at22 + 3);
-    expect(at45).toBeLessThan(STAT_MAX); // 30 stays out of reach by training alone
+    expect(at45).toBe(25); // the wall: 26–30 need more than training
   });
 
-  it('spreading training grows every score a little', () => {
+  it('even an untrained score reaches the human peak by 18 with focus', () => {
+    let s = freshLife({ allocation: alloc() });
+    while (s.character.age < 18) s = playMonth(s, EMPTY_CONTENT, 'train_agility', 'live');
+    expect(s.character.stats.agility).toBeGreaterThanOrEqual(19);
+  });
+
+  it('two training slots a month and every ASI still stop at the wall', () => {
+    let s = setAction(freshLife({ allocation: alloc({ strength: 7 }) }), 'train_strength');
+    while (s.character.age < 60 && s.character.alive) {
+      s = advance(s, EMPTY_CONTENT, { kind: 'months', count: 12 }).state;
+      while (s.character.asiPoints > 0 && spendAsi(s, 'strength') !== s) s = spendAsi(s, 'strength');
+    }
+    expect(s.character.stats.strength).toBe(25);
+  });
+
+  it('spreading training grows every score a little (regimens also train a second score)', () => {
     const start = freshLife({ allocation: alloc({ strength: 7, agility: 4, endurance: 2 }) }).character.stats;
     const end = playTo(22, 'spread').character.stats;
     for (const k of STAT_KEYS) {
       expect(end[k] - start[k], k).toBeGreaterThanOrEqual(1);
-      expect(end[k] - start[k], k).toBeLessThanOrEqual(5);
+      expect(end[k] - start[k], k).toBeLessThanOrEqual(8);
     }
   });
 });
 
 describe('save migration v5 → v6', () => {
   const v5 = (stats: Stats, age: number): GameState => {
-    const { training: _t, xp: _x, asiPoints: _a, ...character } = freshLife().character;
-    return { ...freshLife(), version: 5, character: { ...character, stats, age } } as unknown as GameState;
+    const { training: _t, xp: _x, asiPoints: _a, ...character } = freshV9().character;
+    return { ...freshV9(), version: 5, character: { ...character, stats, age } } as unknown as GameState;
   };
 
   it('rescales 0–100 scores and credits routine XP for years lived', () => {

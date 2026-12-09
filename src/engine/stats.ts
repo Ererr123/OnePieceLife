@@ -7,9 +7,10 @@ import { STAT_KEYS, type Character, type GameState, type StatKey, type Stats } f
 /*
  * D&D-style ability scores on a 1–30 scale:
  *   10 = an ordinary adult, 20 = the human peak, 21–30 = monsters (Garp, Kaido).
- * Training slows down past your natural limit (20, raised by some races and
- * the Will of D.) but never stops: a reincarnator who knows what's coming can
- * push far past the human peak. 30 is the absolute maximum.
+ * Training is quick up to your natural limit (20, raised by some races, the
+ * Will of D. and some fruits), slow past it, and stops at the training wall
+ * five points higher. Beyond the wall only fights against stronger opponents
+ * and events can take you (docs/design/15-growth.md). 30 is the absolute maximum.
  */
 export const STAT_MIN = 1;
 export const STAT_MAX = 30;
@@ -63,16 +64,27 @@ export function naturalLimit(ch: Character, stat: StatKey): number {
   return Math.min(STAT_MAX, HUMAN_CAP + bonus);
 }
 
-/** Training progress per session: [min, max] for children (under 12) and adults. */
+/** Training progress per half-month session: [min, max] for children (under 12) and adults. */
 export const CHILD_PROGRESS = [2, 4] as const;
 export const ADULT_PROGRESS = [3, 6] as const;
-/** Past the natural limit each point costs this many times more progress. */
-export const LIMIT_BREAK_COST = 2;
+/**
+ * Progress per point is the score times this, up to the natural limit: about
+ * 19 Strength by 12 and the human peak (20) by 15 for a focused trainer.
+ */
+export const TRAINING_SCALE = 3;
+/** Past the natural limit, the score times this: a few points over many years. */
+export const LIMIT_BREAK_SCALE = 8;
+/** How far past the natural limit training (and ASIs) can take a score. */
+export const WALL_ABOVE_LIMIT = 5;
 
 /** Training progress needed to go from `score` to `score + 1`, given the natural limit. */
 export function trainingThreshold(score: number, limit: number = HUMAN_CAP): number {
-  const base = Math.max(4, score);
-  return score >= limit ? base * LIMIT_BREAK_COST : base;
+  return Math.max(4, score) * (score >= limit ? LIMIT_BREAK_SCALE : TRAINING_SCALE);
+}
+
+/** The highest training and ASIs can take this score: natural limit + 5 (25 for a human), at most 30. */
+export function trainingWall(ch: Character, stat: StatKey): number {
+  return Math.min(STAT_MAX, naturalLimit(ch, stat) + WALL_ABOVE_LIMIT);
 }
 
 // ── Levels ───────────────────────────────────────────────────────
@@ -87,9 +99,12 @@ export const MAX_LEVEL = XP_TABLE.length;
 export const ASI_LEVELS = [4, 8, 12, 16, 19] as const;
 export const ASI_POINTS = 2;
 
-/** Routine XP: training, other actions, and each year lived. Events grant more via `effects.xp`. */
-export const XP_PER_TRAINING = 10;
-export const XP_PER_ACTION = 5;
+/**
+ * Routine XP: each training slot, each other slot, and each birthday. Events
+ * grant more via `effects.xp`. Sized for 24 slots a year.
+ */
+export const XP_PER_TRAINING = 2;
+export const XP_PER_ACTION = 1;
 export const XP_PER_YEAR = 15;
 
 export function levelForXp(xp: number): number {
@@ -131,17 +146,24 @@ export function nextThreshold(ch: Character, stat: StatKey): number {
   return trainingThreshold(ch.stats[stat], naturalLimit(ch, stat));
 }
 
-/** Mutates a draft: trains a score, carrying progress over into the next point. Returns points gained. */
-export function addTraining(ch: Character, stat: StatKey, progress: number): number {
+/**
+ * Mutates a draft: adds progress to a score, carrying it over into the next
+ * point, up to `cap`: the training wall unless the source may go past it (a
+ * fight against someone at least as strong, an event). Returns points gained.
+ * A score already at or above the cap is left alone, progress included, so
+ * drills never wipe out what a fight banked past the wall.
+ */
+export function addTraining(ch: Character, stat: StatKey, progress: number, cap: number = trainingWall(ch, stat)): number {
+  const top = Math.min(STAT_MAX, cap);
+  if (ch.stats[stat] >= top || progress <= 0) return 0;
   let gained = 0;
-  if (ch.stats[stat] >= STAT_MAX) return 0;
   ch.training[stat] += progress;
-  while (ch.stats[stat] < STAT_MAX && ch.training[stat] >= nextThreshold(ch, stat)) {
+  while (ch.stats[stat] < top && ch.training[stat] >= nextThreshold(ch, stat)) {
     ch.training[stat] -= nextThreshold(ch, stat);
     ch.stats[stat] += 1;
     gained++;
   }
-  if (ch.stats[stat] >= STAT_MAX) ch.training[stat] = 0;
+  if (ch.stats[stat] >= top) ch.training[stat] = 0;
   return gained;
 }
 

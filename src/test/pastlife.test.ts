@@ -6,7 +6,7 @@ import { newLife, pointsForStats, SAVE_VERSION } from '../engine/life';
 import { INITIAL_META } from '../engine/meta';
 import { migrateGame } from '../engine/save';
 import { GENDERS, type GameState } from '../engine/types';
-import { fixtureContent, freshLife, lifeInput } from './fixtures';
+import { fixtureContent, freshLife, freshV9, lifeInput } from './fixtures';
 
 const STAT_NAMES = ['Strength', 'Agility', 'Endurance', 'Intellect', 'Charisma', 'Willpower'];
 
@@ -115,8 +115,8 @@ describe('conditions', () => {
 
 describe('save migration v7 → v8', () => {
   it('older characters become office workers', () => {
-    const { pastLife: _p, ...character } = freshLife().character;
-    const v7 = { ...freshLife(), version: 7, character } as unknown as GameState;
+    const { pastLife: _p, ...character } = freshV9().character;
+    const v7 = { ...freshV9(), version: 7, character } as unknown as GameState;
     const g = migrateGame(v7)!;
     expect(g.version).toBe(SAVE_VERSION);
     expect(g.character.pastLife).toBe('office_worker');

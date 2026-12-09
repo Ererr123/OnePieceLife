@@ -1,6 +1,6 @@
 # 01 · Time and turns
 
-## The decision: one month per turn, two slots per month
+## The decision: two-week turns, one activity each (changed 2026-12-08)
 
 You asked for two weeks or one month per action. Each has a problem on its own:
 
@@ -10,16 +10,18 @@ You asked for two weeks or one month per action. Each has a problem on its own:
 | 1 month per turn, one action | ~193 | Manageable, but one action a month feels thin: you can't train *and* see a friend. |
 | **1 month per turn, two half-month slots** | **~193 turns, ~386 actions** | **Recommended.** You keep two-week granularity in what you do, at the turn count of monthly play. |
 
-So a turn is a month. In it you get an **early-month slot** and a **late-month slot**. A short activity takes one slot. A long one takes both, or several months. At the end of the month the world moves: canon beats fire, events roll, money changes hands, and you might age a year.
+The first build used monthly turns with two half-month slots. In play that felt too coarse, so **a turn is now two weeks with one activity** (decided 2026-12-08). A month is still two activities, so growth and money per month are unchanged. Each turn is shown as its own two weeks ("1–14 March 1509", "15–31 March 1509"). You pick **one action**, and it stays picked until you change it; **Next two weeks** plays it. Events can come in either turn. At the end of the second turn the month closes: momentum is counted, you heal a little, the calendar turns, and you might age a year.
+
+There is **no fallback**. An action you can't do right now (too young, no dojo to spar at, too hurt for anything strenuous) is greyed out with the reason, and time won't pass while it's picked. Being tired never blocks: past 70 fatigue training gives half, from 85 a quarter. Steady drills and study never tire you; fatigue comes from fights and heavy work, and each card shows exactly what two weeks of it will do. Morale rewards balance: living a little keeps you inspired (+10% training at 75+), grinding wears it down. The autopilot buttons (*until something happens*, *one year*, *until my birthday*) are off the screen for now (2026-12-08); the engine still has them.
 
 Even so, 193 turns is a lot of childhood. Two things keep it from dragging:
 
-- **Autopilot** (see below): set a routine and let months pass until something needs you.
+- **Autopilot** (see below): let months pass until something needs you. Built in the engine; the buttons are hidden for now.
 - **Life phases** (see below): childhood has fewer options and fewer events, so it moves fast.
 
 ### Current engine, for reference
 
-Today a turn is a **year** with 3 actions (`ACTIONS_PER_YEAR = 3` in `engine/life.ts`). `ageUp` advances the year, and events roll yearly (75% chance of a random event, story events first). The monthly loop replaces this. The migration is described in [11](11-build-plan.md#save-migration-v9--v10).
+The loop is two-week turns (`GameState.half`, `runTurn`, `advance` with `turns`, `months`, `date`, `birthday` and `event` modes) in `engine/life.ts`, `engine/clock.ts` and `engine/activities.ts`. It replaced monthly turns with two slots (save v13; the two-slot routine became a single `action` in save v14), which had replaced the earlier yearly `ageUp` loop. `blockedReason` in `activities.ts` says why an action is closed. Each turn has at most one event; a random one comes in about 17.5% of turns (about a third of months), less in childhood and after four busy turns in a row. Bed rest after a collapse or a bad beating lasts two turns.
 
 ---
 
@@ -33,7 +35,7 @@ Today a turn is a **year** with 3 actions (`ACTIONS_PER_YEAR = 3` in `engine/lif
 │ 4. Late-month slot resolves           │
 │ 5. World tick                         │  off-screen canon beats, NPC moves, prices, bounty review
 │ 6. Event check                        │  priority queue (below), at most 2 events
-│ 7. Upkeep                             │  living costs, wages, fatigue recovery, healing
+│ 7. Month's end                        │  a little healing, morale drifts toward 50 (no living costs)
 │ 8. Monthly report                     │  what changed, what's coming (Foresight), new rumors
 └───────────────────────────────────────┘
 ```
@@ -53,7 +55,7 @@ Events are pulled from these queues in order. A month shows **at most two** even
 
 ### Birthdays
 
-Each character gets a **birth month**, picked at creation or rolled. On it you age a year, and the yearly checks run: old age, Amber Lead Syndrome, a mermaid's tail splitting at 30, and so on. Everything that today runs once a year in `ageUp` moves onto the birthday.
+Each character gets a **birth month**, picked at creation or rolled. On it you age a year, and the yearly checks run: old age, Amber Lead Syndrome, a mermaid's tail splitting at 30, and so on.
 
 ---
 
@@ -108,7 +110,7 @@ Subjects are separate from the six ability scores. They are 0–100 skills that 
 
 ### Fatigue, morale and health
 
-- **Fatigue (0–100):** training, work and fighting raise it; resting and the end of each month lower it. Above 70, training gives less progress and injuries get likelier. At 100 you collapse and lose next month's slots.
+- **Fatigue (0–100):** training, work and fighting raise it; resting and the end of each month lower it. Above 70, training gives less progress and injuries get likelier. At 100 you collapse and spend the next two turns in bed.
 - **Morale (0–100):** living, friends and victories raise it; loss, grind, imprisonment and loneliness lower it. Low morale means worse checks and depression events. High morale unlocks inspired choices.
 - **Health (0–100):** as now. Injuries heal over months, and a doctor speeds that up. Some wounds leave lasting conditions (a lost limb, a scar, a weakened heart).
 
@@ -134,10 +136,10 @@ Long-lived races (fishmen, giants, merfolk, buccaneers) reach the Elder phase la
 
 Autopilot is the most important quality-of-life feature in this design. Without it, monthly turns are a chore.
 
-- **Routine:** a saved plan for both slots (e.g. *train Strength + work at the docks*), plus a fallback when one isn't possible (injured → rest).
-- **Advance:** *1 month*, *until something happens*, *until a date*, or *until my birthday*.
+- **Action:** the one thing you're doing, kept from turn to turn until you change it. Autopilot stops if it becomes impossible (you're hurt, or you lost your dojo).
+- **Advance:** *two weeks* (the only button for now), *1 month*, *until something happens*, *until a date*, or *until my birthday*.
 - **What stops autopilot:** any event, a scene, a destiny deadline within 3 months, an ASI point to spend, health under 30, fatigue at 100, running out of money, a canon beat you have marked in Foresight, or a new activity unlocking.
-- **Summaries:** autopilot months collapse into one log line ("Mar–Aug 1509: trained Strength and worked at the docks. +2 STR, +3,400 ฿").
+- **Summaries:** one turn logs one line headed by its two weeks ("1–14 March 1509: trained Strength."); autopilot months collapse into one line ("Mar–Aug 1509: trained Strength and worked at the docks. +2 STR, +3,400 ฿").
 
 ---
 
@@ -203,8 +205,8 @@ Everything from here on is a **game date**, not a manga date. The table is data 
 | Late Jul 1523 | *Film: Strong World* | Shiki the Golden Lion kidnaps Nami; his floating islands, and his plan for East Blue ([12](12-films.md#strong-world-shiki-the-golden-lion)) |
 | Aug 1523 | Sabaody | The Worst Generation; the Celestial Dragon is punched; Kuma scatters the crew |
 | Sep 1523 | Amazon Lily, Impel Down | Hancock; the Level 6 breakout |
-| Oct 1523 | Marineford | Ace's execution; Whitebeard's last stand |
-| Nov 1523 | Post-war | Ace and Whitebeard dead (canon); Blackbeard takes the Tremor-Tremor Fruit; the 3D2Y message |
+| Oct 1523 | Marineford | Ace's execution; Whitebeard's last stand; Blackbeard takes the Tremor-Tremor Fruit |
+| Nov 1523 | Post-war | Ace and Whitebeard dead (canon); the 3D2Y message |
 
 **The Two Years (November 1523 – October 1525)**
 
@@ -269,7 +271,7 @@ This is the manga's "timeskip", but **it is not a skip for the player.** The gam
 
 - **Luffy's ages (confirmed):** Luffy is born in 1505 and, by the New Year rule the timeline uses, turns a year older every January. He is 17 when he sets sail (as in the manga), **18 at Marineford** (manga: 17, so a year and some months older), 20 when the crew reunites, and **21 at Wano** (manga: 19, so two years older).
 - **The Two Years are exactly two years**, from the Marineford war (October 1523) to the reunion (November 1525), and the player lives every month of them.
-- **Act I ≈ 21 months, Act II ≈ 20 months.** That leaves time to sail between arcs, train, and miss some on purpose.
+- **Act I ≈ 21 months, Act II ≈ 23 months.** That leaves time to sail between arcs, train, and miss some on purpose.
 - **The Reverie is postponed.** Canon puts it every four years (1508 … 1520, 1524), and canon's 1524 Reverie happens during Wano. On this calendar, 1524 falls in the middle of the Two Years. So in this world, the Marineford war and the chaos after it **delay the 1524 Reverie by two years**. The kings gather in late 1526, alongside Wano as in canon, so Cobra's death and the abolition of the Warlords still land in the Wano arc. Characters can mention the delay ("the first Reverie since the war").
 
 ### What shifts as a result

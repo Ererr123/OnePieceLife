@@ -1,6 +1,6 @@
 import type { Effects } from '../content/schema';
 import { DEVIL_FRUITS_BY_ID, FRUIT_CURSE, fruitName } from '../content/devilFruits';
-import { gainXp, STAT_MAX, STAT_MIN } from './stats';
+import { addTraining, gainXp, STAT_MAX, STAT_MIN } from './stats';
 import type { Character, Faction, GameState, StatKey } from './types';
 
 export { STAT_MAX, STAT_MIN };
@@ -17,6 +17,9 @@ export function applyEffects(state: GameState, e: Effects | undefined): void {
       const k = key as StatKey;
       ch.stats[k] = clamp(ch.stats[k] + delta, STAT_MIN, STAT_MAX);
     }
+  }
+  if (e.progress) {
+    for (const [key, amount] of Object.entries(e.progress)) addTraining(ch, key as StatKey, amount, STAT_MAX);
   }
   if (e.health !== undefined) ch.health = clamp(ch.health + e.health, 0, 100);
   if (e.berries !== undefined) ch.berries = Math.max(0, ch.berries + e.berries);
@@ -65,6 +68,7 @@ export function describeEffects(e: Effects | undefined): string {
   const parts: string[] = [];
   const signed = (n: number) => (n > 0 ? `+${n}` : `${n}`);
   for (const [k, v] of Object.entries(e.stats ?? {})) parts.push(`${signed(v)} ${k}`);
+  for (const [k, v] of Object.entries(e.progress ?? {})) parts.push(`${signed(v)} ${k} progress`);
   if (e.xp) parts.push(`${signed(e.xp)} XP`);
   if (e.health) parts.push(`${signed(e.health)} health`);
   if (e.berries) parts.push(`${signed(e.berries)} ฿`);

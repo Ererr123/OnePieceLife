@@ -1,3 +1,4 @@
+import { formatBirthday, formatDate } from '../engine/clock';
 import type { GameState } from '../engine/types';
 import { useGame } from '../store/gameStore';
 import { formatBerries } from './labels';
@@ -16,7 +17,8 @@ export function DeathScreen({ game }: { game: GameState }) {
       <h2 className="font-display text-4xl text-blood">Here Lies {displayName(ch.name, ch.willOfD)}</h2>
       <WantedPoster character={ch} size="lg" />
       <p className="text-ink-soft">
-        {game.year - ch.age}–{game.year} · Died at {ch.age} · {ch.causeOfDeath}
+        {formatBirthday(ch.birthDay, ch.birthMonth, ch.birthYear)} – {formatDate(game.date)} · Died at {ch.age} ·{' '}
+        {ch.causeOfDeath}
       </p>
       <dl className="mx-auto grid max-w-sm grid-cols-2 gap-2 text-left text-sm">
         <dt className="text-ink-soft">Final bounty</dt>

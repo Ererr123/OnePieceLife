@@ -1,16 +1,22 @@
 import { z } from 'zod';
+import { DATE_PATTERN } from '../engine/clock';
 import { FRUIT_TYPES } from './devilFruits';
 import { FACTIONS, GENDERS, RACES, REGIONS, STAT_KEYS } from '../engine/types';
 
 const statKey = z.enum(STAT_KEYS);
 const flagValue = z.union([z.boolean(), z.number(), z.string()]);
 const range = z.object({ min: z.number().optional(), max: z.number().optional() }).strict();
+const gameDate = z.string().regex(DATE_PATTERN, 'dates are written YYYY-MM, e.g. 1522-02');
 
 /** Structured (not string-expression) conditions: safe and schema-checked. */
 export const conditionsSchema = z
   .object({
     age: range.optional(),
     year: range.optional(),
+    /** Calendar window, inclusive: `date: { min: 1522-02, max: 1523-10 }`. */
+    date: z.object({ min: gameDate.optional(), max: gameDate.optional() }).strict().optional(),
+    /** Only in these months (1–12), e.g. a winter festival. */
+    month: z.array(z.number().int().min(1).max(12)).optional(),
     region: z.array(z.enum(REGIONS)).optional(),
     birthplace: z.array(z.string()).optional(),
     race: z.array(z.enum(RACES)).optional(),
@@ -38,6 +44,11 @@ export const conditionsSchema = z
 export const effectsSchema = z
   .object({
     stats: z.partialRecord(statKey, z.number()).optional(),
+    /**
+     * Training progress toward the next point (docs/design/15-growth.md#4-events-and-breakthroughs):
+     * stays meaningful at any score, and like any event it can go past the training wall.
+     */
+    progress: z.partialRecord(statKey, z.number().positive()).optional(),
     health: z.number().optional(),
     berries: z.number().optional(),
     bounty: z.number().optional(),
@@ -105,7 +116,7 @@ export const eventSchema = z
     weight: z.number().nonnegative().default(10),
     /** Fire at most once per life. */
     once: z.boolean().default(false),
-    /** Minimum years between repeats. */
+    /** Minimum years between repeats (every repeatable event waits at least one). */
     cooldown: z.number().int().nonnegative().default(0),
     /** Story events fire ahead of random ones when eligible. */
     priority: z.boolean().default(false),

@@ -6,6 +6,7 @@ import { WILL_OF_D, willOfDConflict } from '../content/willOfD';
 import { DEVIL_FRUITS, FRUIT_CURSE_TEXT, FRUIT_TYPE_LABELS, getDevilFruit } from '../content/devilFruits';
 import {
   BASE_STAT,
+  BIRTH_YEAR,
   creationPoints,
   emptyStats,
   pointsForStats,
@@ -16,7 +17,10 @@ import { DEFAULT_PAST_LIFE, getPastLife, PAST_LIVES } from '../content/pastLives
 import { displayName, fullName, hasFirstAndLastName } from '../engine/names';
 import { allocationCost, CREATION_MAX, formatModifier, nextPointCost, STARTING_MAX } from '../engine/stats';
 import { randomSeed } from '../engine/rng';
-import { GENDERS, STAT_KEYS, type Gender, type Race, type StatKey } from '../engine/types';
+import { daysInMonth, MONTH_NAMES, MONTH_SHORT } from '../engine/clock';
+import { describeAppearance, fitAppearance, rollAppearance } from '../engine/appearance';
+import { AppearanceEditor } from './AppearanceEditor';
+import { GENDERS, STAT_KEYS, type Appearance, type Gender, type Race, type StatKey } from '../engine/types';
 import { useGame } from '../store/gameStore';
 import { GENDER_LABELS, REGION_LABELS, STAT_LABELS } from './labels';
 import { TraitList } from './TraitList';
@@ -32,6 +36,9 @@ export function CreationScreen() {
   const named = firstName.trim() !== '' && lastName.trim() !== '' && hasFirstAndLastName(name);
   const [portrait, setPortrait] = useState<string | null>(null);
   const [gender, setGender] = useState<Gender>('male');
+  /** 0 = rolled at birth. */
+  const [birthMonth, setBirthMonth] = useState(0);
+  const [birthDay, setBirthDay] = useState(0);
   const [birthplaceId, setBirthplaceId] = useState('loguetown');
   /** The player's own race pick; a birthplace may override it. */
   const [chosenRace, setChosenRace] = useState<Race>('human');
@@ -64,6 +71,15 @@ export function CreationScreen() {
   const spent = allocationCost(alloc);
   const left = budget - spent;
   const effectiveGender = birthplace.forcedGender ?? gender;
+  // The look is kept across race and gender changes, re-rolling only the parts that no longer fit.
+  const [lookSeed, setLookSeed] = useState(() => randomSeed());
+  const [look, setLook] = useState<Appearance>(() => rollAppearance(lookSeed, 'human', 'male'));
+  const appearance = fitAppearance(look, raceId, effectiveGender, lookSeed);
+  const rerollLook = () => {
+    const seed = randomSeed();
+    setLookSeed(seed);
+    setLook(rollAppearance(seed, raceId, effectiveGender));
+  };
 
   const statBonus = (k: StatKey) =>
     (race.effects.stats?.[k] ?? 0) + (variant?.effects.stats?.[k] ?? 0) + (birthplace.effects.stats?.[k] ?? 0) +
@@ -212,6 +228,22 @@ export function CreationScreen() {
             </p>
           )}
         </div>
+        <div className="sm:col-span-2">
+          <span className="text-sm font-semibold">Birthday</span>
+          <span className="ml-2 text-sm text-ink-soft" title="Set by your birthplace">
+            {birthMonth ? `${birthDay || 'A random day in'} ${MONTH_NAMES[birthMonth - 1]}` : 'A random day'} {birthplace.birthYear ?? BIRTH_YEAR}
+          </span>
+          <BirthdayPicker
+            month={birthMonth}
+            day={birthDay}
+            onMonth={(month) => {
+              setBirthMonth(month);
+              // No 31 February; a random month means a random day too.
+              setBirthDay((d) => (month ? Math.min(d, daysInMonth(month)) : 0));
+            }}
+            onDay={setBirthDay}
+          />
+        </div>
       </div>
 
       <section className="flex flex-wrap items-start gap-4">
@@ -228,6 +260,43 @@ export function CreationScreen() {
             Optional. Put your own picture on your wanted poster; you can change it later.
           </p>
           <PortraitPicker value={portrait} onChange={setPortrait} />
+        </div>
+      </section>
+
+      <section>
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <span className="text-sm font-semibold">Appearance</span>
+          <button type="button" className="btn px-2 py-1 text-xs" onClick={rerollLook}>
+            Roll a random look
+          </button>
+        </div>
+        <p className="mt-1 text-xs text-ink-soft">
+          How you look. Your build follows the body you train; your height grows until you're 18. You can change your look
+          later on your character sheet.
+        </p>
+        <p className="mt-2 rounded-md bg-parchment-dark/60 px-3 py-2 text-sm italic">
+          {describeAppearance(
+            {
+              ...creationPreview,
+              age: 18,
+              race: raceId,
+              raceVariant: variant?.id ?? null,
+              gender: effectiveGender,
+              devilFruit: fruitId,
+              appearance,
+            },
+            variant?.name,
+          )
+            .join(' ')
+            .replace(/^You are a 18-year-old /, `Grown, you'll be a `)}
+        </p>
+        <div className="mt-3">
+          <AppearanceEditor
+            race={raceId}
+            gender={effectiveGender}
+            value={appearance}
+            onChange={(part) => setLook({ ...appearance, ...part })}
+          />
         </div>
       </section>
 
@@ -510,13 +579,79 @@ export function CreationScreen() {
             devilFruit: fruitId,
             pastLife: pastLifeId,
             portrait,
+            appearance,
             allocation: alloc,
+            birthMonth: birthMonth || undefined,
+            birthDay: birthDay || undefined,
             seed: randomSeed(),
           })
         }
       >
         Be Reborn
       </button>
+    </div>
+  );
+}
+
+/** A stand-in character for the look preview: an ordinary body (build comes from training). */
+const creationPreview = {
+  stats: { strength: 12, agility: 12, endurance: 12, intellect: 10, charisma: 10, willpower: 10 },
+} as unknown as Parameters<typeof describeAppearance>[0];
+
+/** Month chips, then a calendar of that month's days. Nothing picked means rolled at birth. */
+function BirthdayPicker({
+  month,
+  day,
+  onMonth,
+  onDay,
+}: {
+  month: number;
+  day: number;
+  onMonth: (m: number) => void;
+  onDay: (d: number) => void;
+}) {
+  return (
+    <div className="mt-2 space-y-2">
+      <div className="flex flex-wrap gap-1" role="radiogroup" aria-label="Birth month">
+        {[0, ...MONTH_SHORT.map((_, i) => i + 1)].map((m) => (
+          <button
+            key={m}
+            type="button"
+            role="radio"
+            aria-checked={month === m}
+            onClick={() => onMonth(m)}
+            className={`option px-2 py-1 text-xs ${month === m ? 'option-selected font-semibold' : ''}`}
+          >
+            {m === 0 ? 'Random' : MONTH_SHORT[m - 1]}
+          </button>
+        ))}
+      </div>
+      {month > 0 && (
+        <div className="flex flex-wrap items-start gap-2">
+          <button
+            type="button"
+            aria-pressed={day === 0}
+            onClick={() => onDay(0)}
+            className={`option px-2 py-1 text-xs ${day === 0 ? 'option-selected font-semibold' : ''}`}
+          >
+            Random day
+          </button>
+          <div className="grid grid-cols-7 gap-1" role="radiogroup" aria-label="Birth day">
+            {Array.from({ length: daysInMonth(month) }, (_, i) => i + 1).map((d) => (
+              <button
+                key={d}
+                type="button"
+                role="radio"
+                aria-checked={day === d}
+                onClick={() => onDay(d)}
+                className={`option h-7 w-7 text-xs ${day === d ? 'option-selected font-semibold' : ''}`}
+              >
+                {d}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

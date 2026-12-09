@@ -19,6 +19,8 @@ Status: **proposal**. Nothing here is implemented yet, except where a section sa
 | 11 | [Build plan](11-build-plan.md) | Engine and schema changes, the Markdown format additions, Workshop tools, phased roadmap, content budget |
 | 12 | [The films](12-films.md) | Strong World (Shiki), Z (Zephyr), Gold (Tesoro), Stampede (Bullet) and Red (Uta) as film arcs on the calendar |
 | 13 | [Butterfly effects](13-butterfly-effects.md) | The canon catalogue: every changeable canon event, how the MC can change it, and the chain of consequences (e.g. saving Kuina) |
+| 14 | [Power benchmarks](14-power-benchmarks.md) | Canon characters on our scales (Kaido without his fruit, Shanks, the Admirals…), a combat rating, and how fast the MC can catch up |
+| 15 | [Growth](15-growth.md) | Where power comes from: training regimens, teachers, fights against stronger opponents, breakthroughs and training arcs (proposal) |
 
 ---
 
@@ -40,11 +42,12 @@ You die, and wake up as a six-year-old orphan somewhere in the One Piece world, 
 
 Confirmed by you:
 
-- **Turn length:** one month per turn, with **two half-month action slots**. Long tasks (a voyage, a job, a mission) take both slots or several months. An *autopilot* runs routine months for you, so 16 years of childhood don't mean 192 manual clicks. ([01](01-time-and-turns.md))
+- **Turn length:** two weeks per turn, **one action** each (two a month). Long tasks (a voyage, a job, a mission) take several turns. An *autopilot* (in the engine, hidden for now) can run months for you, so 16 years of childhood needn't mean 384 manual clicks. ([01](01-time-and-turns.md))
 - **Stretched canon:** backstory dates before 1522 stay exactly canon. From Luffy's departure (February 1522) the arcs spread out: Act I runs about 21 months to Marineford in October 1523; then come **the Two Years** (the manga's timeskip), which the player lives month by month like any other time, never skipped; Act II runs from November 1525, with Wano at the end of 1526. **Luffy is 18 at Marineford (a year and some months older than in the manga) and 21 at Wano (two years older).** The 1524 Reverie is postponed by the war, so it still lands alongside Wano. ([01](01-time-and-turns.md#the-stretched-canon-calendar))
 - **Committing to a path:** you lean toward paths through your choices, and *Crossroads* scenes ask you to commit. Committing is permanent apart from the listed *transfers*. **At 18 the game makes you choose.** Actions before then can **close** paths (a bounty closes the Marines). ([04](04-paths.md#closed-doors-what-you-did-before-18-counts))
 - **Holy Knights for outsiders:** rare, but a powerful, loyal non-noble can be summoned, start at the lowest rank, and climb. ([04](04-paths.md#holy-knight))
 - **Romance:** in, adults only. Both characters must be 18+ on the game calendar; canon characters become eligible when they turn 18 there (Luffy from January 1523). ([07](07-people.md#romance))
+- **Power pace:** the MC grows at their own pace. A balanced life (the intended way to play) reaches Akainu's level (91) at 22–23, so Marineford is the major event it should be; a pure power build (no fruit) is a real fight for Kaido at about 20; a social, story-first life lags to around 30. Conqueror's Haki isn't required but without it the top tier comes later and lower. Training stops at a wall (natural limit + 5); ability score points stop there too. The MC can surpass every canon character, Imu included. ([14](14-power-benchmarks.md))
 - **Films:** the five major films (Strong World, Z, Gold, Stampede, Red) are in, on by default, with Shiki, Zephyr, Tesoro, Bullet and Uta. ([12](12-films.md))
 - **Beyond the manga:** we write our own Final Saga, but it only plays if canon is still fairly intact after Elbaf. If canon is badly broken, Act III is an unscripted open sea driven by the world you left. ([01](01-time-and-turns.md#act-iii-our-own-final-saga-or-the-open-sea))
 - **Endings:** finishing your path's goal unlocks retirement (end the game with that ending) or continuing. Once you continue, you can retire at any time. Dying ends the life with a death epilogue. ([10](10-endings.md))

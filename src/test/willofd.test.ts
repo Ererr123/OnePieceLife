@@ -10,7 +10,7 @@ import { INITIAL_META } from '../engine/meta';
 import { displayName } from '../engine/names';
 import { importSave, migrateGame, migratePersisted } from '../engine/save';
 import type { GameState } from '../engine/types';
-import { fixtureContent, freshLife, lifeInput, playLife } from './fixtures';
+import { fixtureContent, freshLife, freshV9, lifeInput, playLife } from './fixtures';
 
 const RICH = { ...INITIAL_META, totalPrestigeEarned: 1000 };
 
@@ -130,8 +130,8 @@ describe('willOfD condition', () => {
 
 describe('save migration v4 → v5', () => {
   const v4 = (): GameState => {
-    const { willOfD: _drop, ...character } = freshLife().character;
-    return { ...freshLife(), version: 4, character } as unknown as GameState;
+    const { willOfD: _drop, ...character } = freshV9().character;
+    return { ...freshV9(), version: 4, character } as unknown as GameState;
   };
 
   it('adds willOfD: false to older lives', () => {

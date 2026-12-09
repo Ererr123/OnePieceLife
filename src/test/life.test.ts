@@ -1,12 +1,11 @@
-import { produce } from 'immer';
 import { describe, expect, it } from 'vitest';
 import {
-  ACTIONS_PER_YEAR,
-  ageUp,
+  advanceMonth,
+  advanceTurn,
   BASE_STAT,
   BIRTH_YEAR,
   creationPoints,
-  doAction,
+  DEFAULT_ACTION,
   emptyStats,
   newLife,
   resolveChoice,
@@ -15,19 +14,19 @@ import {
 } from '../engine/life';
 import { INITIAL_META } from '../engine/meta';
 import { fullName } from '../engine/names';
-import { EMPTY_CONTENT, fixtureContent, freshLife, lifeInput, playLife } from './fixtures';
+import { EMPTY_CONTENT, fixtureContent, freshLife, lifeInput, passYear, playLife } from './fixtures';
 
 const outcome = (text: string, effects?: object) => ({ text, effects });
 
 describe('newLife', () => {
-  it('starts at the configured age, year and base stats plus allocation', () => {
+  it('starts on the sixth birthday, with base stats plus allocation', () => {
     // Loguetown gives no strength/agility bonus.
     const s = freshLife({ allocation: { ...emptyStats(), strength: 4 } });
     expect(s.character.age).toBe(START_AGE);
-    expect(s.year).toBe(BIRTH_YEAR + START_AGE);
+    expect(s.date).toEqual({ year: BIRTH_YEAR + START_AGE, month: s.character.birthMonth });
     expect(s.character.stats.strength).toBe(BASE_STAT + 4);
     expect(s.character.stats.agility).toBe(BASE_STAT);
-    expect(s.actionsLeft).toBe(ACTIONS_PER_YEAR);
+    expect(s.action).toBe(DEFAULT_ACTION);
     expect(s.log).toHaveLength(2); // waking up, then your past life
   });
 
@@ -55,20 +54,18 @@ describe('newLife', () => {
   });
 });
 
-describe('ageUp', () => {
-  it('advances year and age and refills actions', () => {
-    let s = freshLife();
-    s = doAction(s, 'rest');
-    s = ageUp(s, EMPTY_CONTENT);
-    expect(s.year).toBe(BIRTH_YEAR + START_AGE + 1);
+describe('advanceMonth', () => {
+  it('a year of months brings the next birthday', () => {
+    const start = freshLife();
+    const s = passYear(start, EMPTY_CONTENT);
+    expect(s.date).toEqual({ year: start.date.year + 1, month: start.date.month });
     expect(s.character.age).toBe(START_AGE + 1);
-    expect(s.actionsLeft).toBe(ACTIONS_PER_YEAR);
   });
 
   it('does not mutate the previous state', () => {
     const s = freshLife();
     const snapshot = structuredClone(s);
-    ageUp(s, EMPTY_CONTENT);
+    advanceMonth(s, EMPTY_CONTENT);
     expect(s).toEqual(snapshot);
   });
 
@@ -77,44 +74,45 @@ describe('ageUp', () => {
       { id: 'gift', title: 'Gift', text: 'x', weight: 1, priority: true, effects: { berries: 100 } },
     ]);
     const start = freshLife();
-    const s = ageUp(start, content);
+    const s = advanceMonth(start, content);
     expect(s.character.berries - start.character.berries).toBe(100);
     expect(s.pendingEvent).toBeNull();
   });
 
-  it('sets a pending event for events with choices and blocks aging', () => {
+  it('sets a pending event for events with choices and blocks time', () => {
     const content = fixtureContent([
       { id: 'pick', title: 'Pick', text: 'x', priority: true, choices: [{ text: 'ok', result: outcome('done') }] },
     ]);
-    const s = ageUp(freshLife(), content);
+    const s = advanceMonth(freshLife(), content);
     expect(s.pendingEvent).toEqual({ eventId: 'pick' });
-    expect(ageUp(s, content)).toBe(s);
+    expect(advanceMonth(s, content)).toBe(s);
   });
 
-  it('prefers priority events over random ones', () => {
+  it('story events go ahead of random ones, one a turn', () => {
     const content = fixtureContent([
       { id: 'random', title: 'R', text: 'x', weight: 1000, effects: {} },
       { id: 'story', title: 'S', text: 'x', weight: 1, priority: true, effects: {} },
+      { id: 'story2', title: 'S2', text: 'x', weight: 1, priority: true, effects: {} },
     ]);
     for (let seed = 1; seed <= 20; seed++) {
-      const s = ageUp(freshLife({ seed }), content);
+      const s = advanceTurn(advanceTurn(freshLife({ seed }), content), content);
       expect(s.eventHistory.story).toBeDefined();
+      expect(s.eventHistory.story2).toBeDefined();
       expect(s.eventHistory.random).toBeUndefined();
     }
   });
 
-  it('respects once and cooldown', () => {
+  it('respects once and cooldown (in years)', () => {
     const content = fixtureContent([
-      { id: 'once', title: 'O', text: 'x', priority: true, once: true, effects: { berries: 1 } },
-      { id: 'cd', title: 'C', text: 'x', priority: true, cooldown: 3, effects: { berries: 10 } },
+      { id: 'once', title: 'O', text: 'x', priority: true, once: true, effects: {} },
+      { id: 'cd', title: 'C', text: 'x', priority: true, cooldown: 3, effects: {} },
     ]);
     let s = freshLife();
-    const startBerries = s.character.berries;
-    for (let i = 0; i < 12; i++) s = ageUp(s, content);
-    const gained = s.character.berries - startBerries;
-    // once fires a single time; cd fires at most every 3 years in the other years.
-    expect(gained % 10).toBe(1);
-    expect(Math.floor(gained / 10)).toBeLessThanOrEqual(4);
+    for (let i = 0; i < 144; i++) s = advanceMonth(s, content);
+    const fired = (title: string) => s.log.filter((l) => l.text.startsWith(`${title}:`)).length;
+    expect(fired('O')).toBe(1);
+    // Every 36 months over 12 years: months 0, 36, 72 and 108.
+    expect(fired('C')).toBe(4);
   });
 
   it('only fires events whose conditions pass', () => {
@@ -122,7 +120,7 @@ describe('ageUp', () => {
       { id: 'north', title: 'N', text: 'x', priority: true, conditions: { region: ['north_blue'] }, effects: {} },
     ]);
     let s = freshLife({ birthplace: 'loguetown' });
-    for (let i = 0; i < 10; i++) s = ageUp(s, content);
+    for (let i = 0; i < 120; i++) s = advanceMonth(s, content);
     expect(s.eventHistory.north).toBeUndefined();
   });
 
@@ -130,13 +128,13 @@ describe('ageUp', () => {
     const content = fixtureContent([
       { id: 'hurt', title: 'H', text: 'x', priority: true, effects: { health: -200 } },
     ]);
-    const s = ageUp(freshLife(), content);
+    const s = advanceMonth(freshLife(), content);
     expect(s.character.alive).toBe(false);
     expect(s.character.causeOfDeath).toBeTruthy();
-    expect(ageUp(s, content)).toBe(s);
+    expect(advanceMonth(s, content)).toBe(s);
   });
 
-  it('eventually kills everyone of old age', () => {
+  it('eventually kills everyone of old age', { timeout: 30_000 }, () => {
     for (let seed = 1; seed <= 30; seed++) {
       const s = playLife(EMPTY_CONTENT, seed);
       expect(s.character.alive, `seed ${seed}`).toBe(false);
@@ -169,7 +167,7 @@ describe('resolveChoice', () => {
   ]);
 
   it('hides choices whose requirements fail', () => {
-    const s = ageUp(freshLife(), content);
+    const s = advanceMonth(freshLife(), content);
     expect(visibleChoices(s, content.eventsById.get('ev')!).map((c) => c.text)).toEqual([
       'plain',
       'check',
@@ -178,7 +176,7 @@ describe('resolveChoice', () => {
 
   it('applies a plain result and clears the pending event', () => {
     const start = freshLife();
-    const s = resolveChoice(ageUp(start, content), content, 0);
+    const s = resolveChoice(advanceMonth(start, content), content, 0);
     expect(s.character.berries - start.character.berries).toBe(5);
     expect(s.pendingEvent).toBeNull();
     expect(s.log.at(-1)!.text).toContain('plain');
@@ -187,7 +185,7 @@ describe('resolveChoice', () => {
   it('resolves stat checks by visible index, mostly succeeding at 95%', () => {
     let wins = 0;
     for (let seed = 1; seed <= 100; seed++) {
-      const s = resolveChoice(ageUp(freshLife({ seed }), content), content, 1);
+      const s = resolveChoice(advanceMonth(freshLife({ seed }), content), content, 1);
       expect(typeof s.character.flags.won).toBe('boolean');
       if (s.character.flags.won) wins++;
     }
@@ -195,50 +193,15 @@ describe('resolveChoice', () => {
   });
 
   it('ignores out-of-range choices and no-pending calls', () => {
-    const s = ageUp(freshLife(), content);
+    const s = advanceMonth(freshLife(), content);
     expect(resolveChoice(s, content, 9)).toBe(s);
     const idle = freshLife();
     expect(resolveChoice(idle, content, 0)).toBe(idle);
   });
 
   it('drops a pending event whose content was removed', () => {
-    const s = ageUp(freshLife(), content);
+    const s = advanceMonth(freshLife(), content);
     expect(resolveChoice(s, EMPTY_CONTENT, 0).pendingEvent).toBeNull();
-  });
-});
-
-describe('actions', () => {
-  it('spends actions and stops at zero', () => {
-    let s = freshLife();
-    for (let i = 0; i < ACTIONS_PER_YEAR; i++) s = doAction(s, 'train_strength');
-    expect(s.actionsLeft).toBe(0);
-    expect(s.character.training.strength + s.character.stats.strength).toBeGreaterThan(BASE_STAT);
-    expect(doAction(s, 'train_strength')).toBe(s);
-  });
-
-  it('rest heals, capped at 100', () => {
-    const hurt = produce(freshLife(), (d) => {
-      d.character.health = 50;
-    });
-    expect(doAction(hurt, 'rest').character.health).toBe(65);
-    expect(doAction(freshLife(), 'rest').character.health).toBe(100);
-  });
-
-  it('work is age-gated and pays berries', () => {
-    const young = freshLife();
-    expect(doAction(young, 'work')).toBe(young);
-    const older = produce(young, (d) => {
-      d.character.age = 10;
-    });
-    expect(doAction(older, 'work').character.berries).toBeGreaterThan(older.character.berries);
-  });
-
-  it('is blocked while an event is pending', () => {
-    const content = fixtureContent([
-      { id: 'p', title: 'P', text: 'x', priority: true, choices: [{ text: 'ok', result: outcome('d') }] },
-    ]);
-    const s = ageUp(freshLife(), content);
-    expect(doAction(s, 'rest')).toBe(s);
   });
 });
 

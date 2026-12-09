@@ -6,13 +6,13 @@ How to get from today's engine (yearly turns, 3 actions, events gated by year an
 
 | Area | Today | Files |
 |---|---|---|
-| Time | One turn = one year; 3 actions; `ageUp` advances the year and rolls events (75% random, story events first) | `engine/life.ts` |
+| Time | One turn = two weeks, one action (two a month), autopilot (engine only for now), birthdays, fatigue/morale (no living costs) | `engine/life.ts`, `engine/clock.ts`, `engine/activities.ts` |
 | Character | Stats (1–30), training, XP, level, ASIs, health, berries, bounty, 3 reputations, fruit, flags, lifespan, portrait | `engine/types.ts`, `engine/stats.ts` |
 | Content | Markdown events (YAML header, choices, checks, `→` effects), Zod schema, strict loader, birthplaces, races, past lives, fruits | `content/*` |
 | Conditions | age, year, region, birthplace, race, gender, Will of D., stats, bounty, berries, flags, world flags, fruit | `content/schema.ts`, `engine/conditions.ts` |
 | Effects | stats, health, berries, bounty, reputation, flags, world flags, XP, fruit, death | `engine/effects.ts` |
 | Tools | Event Workshop at `/#workshop` (browse, test character, play, coverage) | `src/workshop/` |
-| Save | Version 9, Zustand persist into IndexedDB, migrations | `engine/save.ts` |
+| Save | Version 12, Zustand persist into IndexedDB, migrations | `engine/save.ts` |
 
 Everything in this plan **extends** these. Nothing gets thrown away.
 
@@ -22,8 +22,8 @@ Everything in this plan **extends** these. Nothing gets thrown away.
 interface GameState {
   // existing: version, rngState, character, worldFlags, log, pendingEvent, eventHistory
   date: { year: number; month: number };          // replaces `year`
-  slots: { early: ActivityId | null; late: ActivityId | null };  // replaces `actionsLeft`
-  routine: Routine | null;                         // autopilot plan
+  action: ActivityId;                              // replaces `actionsLeft`: the one action each two-week turn plays (built in Phase 1, see below)
+  eventQueue: EventId[]; eventStreak: number;      // events waiting behind a choice; the quiet-months rule
   canon: Record<MilestoneId, MilestoneState>;      // 05
   quests: Record<QuestId, QuestState>;             // 03 destinies (and later, other quests)
   npcs: Record<NpcId, NpcState>;                   // 07
@@ -44,7 +44,7 @@ interface Character {
   styles: Record<StyleId, number>;
   fruitMastery: number; fruitAwakened: boolean;
   fatigue: number; morale: number; injuries: Injury[];
-  fame: number; lifestyle: Lifestyle;
+  fame: number;
   reputation: Record<Faction, number>;             // widened faction list (09)
   ship: Ship | null; crew: NpcId[];
   businesses: Business[];
@@ -231,7 +231,8 @@ requires: { milestone: { crocodile_free: as_canon } }
 ## Save migration (v9 → v10)
 
 - `year` → `date: { year, month: birthMonth }`. Birth month for old saves: rolled from the save's RNG.
-- `actionsLeft` → empty slots.
+- `actionsLeft` → the default routine.
+- Training progress × 4 (`TRAINING_SCALE`: thresholds grew with 24 slots a year instead of 3 actions), so no progress is lost.
 - `region` → `location` (the birthplace's main island, or the closest one to the region).
 - `reputation` keys carried over; new factions start at 0.
 - `changed_*` world flags → matching milestones set to *altered*, where a mapping exists; unknown flags kept as-is.
@@ -240,11 +241,22 @@ requires: { milestone: { crocodile_free: as_canon } }
 
 ## Roadmap
 
+**Phase 1 is built** (save v10). Where it differs from the plan above:
+
+- **No separate `slots`.** You pick one action and it stays picked; you change it whenever you like.
+- **Two-week turns (save v13, 2026-12-08).** Each turn runs one action, so a month is still two. Events can fire in either turn (one at most); momentum and a little healing close the month. The character sheet (click the wanted poster) shows appearance, every score, skills, relationships and background, and is where you change your photo.
+- **One action, no fallback (save v14, 2026-12-08).** A closed action is greyed out with its reason and holds time; tiredness only cuts the gain. Only *Next two weeks* is on screen; the autopilot modes wait in the engine. Activities, birthdays and appearance are picked with themed cards, chips and swatches instead of dropdowns, and you choose your look at creation.
+- **`location` waits for Phase 2** (Places and travel).
+- **Activities so far:** train (6 stats), study (10 subjects, no teacher needed yet), odd jobs (8+), dock work (10+), live, rest. Explore and socialize come with islands and people.
+- **Events with choices queue:** if two events fire and the first asks a question, the second waits until it's answered.
+- **No living costs (save v16, 2026-12-08).** Upkeep, lifestyles and dojo fees were removed as not fun ([09](09-economy.md#no-living-costs-decided-2026-12-08)).
+
 Each phase ends with working, tested code and a playable build. Content beyond a single reference example per phase waits until its systems are proven.
 
 | Phase | Builds | Reference content | Tests |
 |---|---|---|---|
-| **1. Monthly clock** | Date, slots, activities (existing ones moved over), month tick, birthdays, upkeep, fatigue and morale, autopilot, the v10 migration | Existing events keep working | Clock and birthday rollover; autopilot stop rules; migration from v9 fixtures |
+| **1. Monthly clock** | Date, slots, activities (existing ones moved over), month tick, birthdays, fatigue and morale, autopilot, the v10 migration | Existing events keep working | Clock and birthday rollover; autopilot stop rules; migration from v9 fixtures |
+| **1b. Growth core** *(built)* | Training regimens, momentum, teachers (dojos), fight growth (opponent factor), street fights, `progress` effects, save v12 ([15](15-growth.md#build-order)) | One dojo per region; generated street-fight opponents | The pace table in 15 as fixtures |
 | **2. Places and travel** | Islands, location, voyages, sea events, ships (basic) | ~20 islands (the birthplaces, East Blue, Paradise's main route) | Route rules (Log Pose, Red Line, Calm Belt); voyage durations |
 | **3. Scenes and openings** | Scene runner, `next:` links, overlays, orientation card | **The Ohara opening**, complete | Scene graph validation; overlay insertion |
 | **4. Canon engine** | Calendar, beats, milestones, world tick, dependencies, fate's pull, divergence, Foresight, tracker UI | **East Blue** arcs as data | Canon-only simulation; dependency propagation; fidelity maths |
@@ -252,7 +264,7 @@ Each phase ends with working, tested code and a playable build. Content beyond a
 | **6. Paths** | Affinity, Crossroads, commit, transfers, ranks, path activities, salaries | **Marine** path, complete | Commit locks; transfer rules; forced Crossroads at 18 |
 | **7. People** | NPC model, bonds, meeting, mentors, whereabouts, deaths, recruits, rivals | ~20 core NPCs | Whereabouts lookup; bond tiers; canon death milestones |
 | **8. Power** | Power tiers, Haki, styles, fruit mastery and awakening, fruit rebirth, the fight resolver, injuries | A handful of styles; Crocodile as the reference boss | Deterministic fight fixtures; matchup rules |
-| **9. Economy** | Jobs, businesses, net worth, widened factions, fame, bounty review, "Only Alive" posters | | Upkeep; business profits; bounty review |
+| **9. Economy** | Jobs, businesses, net worth, widened factions, fame, bounty review, "Only Alive" posters | | Business profits; bounty review |
 | **10. Endings** | Retirement flow, endings, epilogue generator, scoring and prestige | All eight path endings, written briefly | Ending conditions; epilogue assembly |
 | **11+. Content waves** | No new systems; writing | See the budget below | Content checks run on the build, as now |
 

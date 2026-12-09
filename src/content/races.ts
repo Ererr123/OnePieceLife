@@ -72,7 +72,7 @@ export const RACES_DATA: RaceDef[] = [
     homelands: ['fishman_island'],
     blurb: 'The fastest swimmers in the world. A mermaid’s tail splits into legs at 30; a merman’s never does.',
     capBonus: { agility: 2 },
-    advantages: ['+3 Agility, +1 Charisma', 'Agility trainable up to 22', 'Breathes underwater', 'Fastest swimmer in the sea', 'Can talk to fish'],
+    advantages: ['+3 Agility, +1 Charisma', 'Agility natural limit 22', 'Breathes underwater', 'Fastest swimmer in the sea', 'Can talk to fish'],
     drawbacks: ['No legs on land: mermaids get them at 30, mermen never', 'Prime target for slave traders', '-1 Strength'],
     effects: {
       stats: { agility: 3, charisma: 1, strength: -1 },
@@ -95,7 +95,7 @@ export const RACES_DATA: RaceDef[] = [
     blurb:
       'Tiny people from the Tontatta Kingdom on Green Bit, next to Dressrosa. Enormously strong for their size, blindingly fast, and famously easy to fool.',
     capBonus: { agility: 2, strength: 2 },
-    advantages: ['+3 Agility, +2 Strength', 'Agility and Strength trainable up to 22', 'Tiny: easy to hide'],
+    advantages: ['+3 Agility, +2 Strength', 'Agility and Strength natural limit 22', 'Tiny: easy to hide'],
     drawbacks: ['Gullible: -2 Intellect', 'Fragile: -2 Endurance'],
     effects: {
       stats: { agility: 3, strength: 2, intellect: -2, endurance: -2 },
@@ -109,7 +109,7 @@ export const RACES_DATA: RaceDef[] = [
     homelands: ['fishman_island'],
     blurb: 'Born ten times stronger than a human, and twice that underwater. Treated as monsters on the surface.',
     capBonus: { strength: 2 },
-    advantages: ['+3 Strength, +2 Endurance', 'Strength trainable up to 22', 'Breathes underwater', 'Huge strength in water'],
+    advantages: ['+3 Strength, +2 Endurance', 'Strength natural limit 22', 'Breathes underwater', 'Huge strength in water'],
     drawbacks: ['Human prejudice: -10 marine rep', 'Humans refuse to share blood'],
     effects: {
       stats: { strength: 3, endurance: 2 },
@@ -154,7 +154,7 @@ export const RACES_DATA: RaceDef[] = [
     homelands: ['zou'],
     blurb: 'Animal people who are born warriors, with Electro running through their bodies.',
     capBonus: { agility: 2 },
-    advantages: ['+3 Agility, +2 Strength', 'Agility trainable up to 22', 'Electro from birth', 'Sulong form under a full moon'],
+    advantages: ['+3 Agility, +2 Strength', 'Agility natural limit 22', 'Electro from birth', 'Sulong form under a full moon'],
     drawbacks: ['Sulong is uncontrolled without training', 'Instantly recognizable'],
     effects: {
       stats: { agility: 3, strength: 2 },
@@ -200,7 +200,7 @@ export const RACES_DATA: RaceDef[] = [
     selectable: true,
     blurb: 'A near-extinct tribe with a third eye. Awakened, it can read Poneglyphs.',
     capBonus: { intellect: 2 },
-    advantages: ['+2 Intellect, +2 Willpower', 'Intellect trainable up to 22', 'Third eye can awaken to read Poneglyphs'],
+    advantages: ['+2 Intellect, +2 Willpower', 'Intellect natural limit 22', 'Third eye can awaken to read Poneglyphs'],
     drawbacks: ['Shunned as a monster: -2 Charisma', 'Hunted by collectors'],
     effects: {
       stats: { intellect: 2, willpower: 2, charisma: -2 },
@@ -214,7 +214,7 @@ export const RACES_DATA: RaceDef[] = [
     homelands: ['elbaf'],
     blurb: 'Towering warriors from Elbaf, bound by a code of honor and battle.',
     capBonus: { strength: 4, endurance: 2 },
-    advantages: ['+3 Strength, +2 Endurance', 'Strength trainable up to 24, Endurance up to 22', 'Enormous size'],
+    advantages: ['+3 Strength, +2 Endurance', 'Strength natural limit 24, Endurance 22', 'Enormous size'],
     drawbacks: ['-2 Agility', "Doesn't fit on most ships or in most towns"],
     effects: { stats: { strength: 3, endurance: 2, agility: -2 }, flags: { giant_size: true } },
   },
@@ -225,7 +225,7 @@ export const RACES_DATA: RaceDef[] = [
     selectable: true,
     blurb: 'A huge, immensely durable people the World Government enslaved and nearly wiped out.',
     capBonus: { strength: 2, endurance: 4 },
-    advantages: ['+3 Strength, +2 Endurance', 'Endurance trainable up to 24, Strength up to 22', 'Huge and incredibly durable'],
+    advantages: ['+3 Strength, +2 Endurance', 'Endurance natural limit 24, Strength 22', 'Huge and incredibly durable'],
     drawbacks: ['Hunted by the World Government', 'Enslavement target: -20 marine rep'],
     effects: {
       stats: { strength: 3, endurance: 2 },
@@ -240,7 +240,7 @@ export const RACES_DATA: RaceDef[] = [
     selectable: true,
     blurb: 'Horned demons out of legend. Monstrously strong and tough, and feared wherever they go.',
     capBonus: { strength: 4, endurance: 2 },
-    advantages: ['+3 Strength, +2 Endurance, +1 Willpower', 'Strength trainable up to 24, Endurance up to 22', 'Horns: terrifying presence'],
+    advantages: ['+3 Strength, +2 Endurance, +1 Willpower', 'Strength natural limit 24, Endurance 22', 'Horns: terrifying presence'],
     drawbacks: ['Feared as a demon: -1 Charisma'],
     effects: {
       stats: { strength: 3, endurance: 2, willpower: 1, charisma: -1 },
@@ -257,7 +257,7 @@ export const RACES_DATA: RaceDef[] = [
       'A race thought to be extinct: white hair, dark skin, black wings, and a flame on the back. While the flame burns, they are almost invulnerable.',
     advantages: [
       '+3 Endurance, +2 Strength, +2 Willpower',
-      'Endurance trainable up to 24, Strength up to 22',
+      'Endurance natural limit 24, Strength 22',
       'Back flame: near-invulnerable while lit',
       'Survives any environment',
       'Can cover the wings and flame to pass unnoticed',

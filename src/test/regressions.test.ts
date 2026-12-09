@@ -9,12 +9,13 @@ import { compatibleRaces } from '../content/compatibility';
 import { getContent } from '../content/loader';
 import { getRace } from '../content/races';
 import { checkConditions } from '../engine/conditions';
-import { ageUp, newLife, pointsForStats, resolveChoice, SAVE_VERSION } from '../engine/life';
+import { advanceMonth, advanceTurn, newLife, pointsForStats, resolveChoice, SAVE_VERSION } from '../engine/life';
+import { monthIndex } from '../engine/clock';
 import { ACHIEVEMENTS, endLife, INITIAL_META, newAchievements } from '../engine/meta';
 import { exportSave, importSave, migrateGame, migratePersisted } from '../engine/save';
 import * as timeline from '../engine/timeline';
 import { GENDERS, type GameState } from '../engine/types';
-import { EMPTY_CONTENT, fixtureContent, freshLife, lifeInput, playLife } from './fixtures';
+import { EMPTY_CONTENT, fixtureContent, asV9, freshLife, lifeInput, playLife } from './fixtures';
 
 const outcome = (text: string, effects?: object) => ({ text, effects });
 
@@ -26,12 +27,13 @@ describe('soft-locks', () => {
         if (pointsForStats(INITIAL_META, { birthplace: b.id, race }) < 0) continue; // unaffordable at base budget
         for (const gender of GENDERS) {
           for (const seed of [1, 2]) {
-            expect(() => playLife(content, seed, 150, { birthplace: b.id, race, gender }), `${b.id}/${race}/${gender}`).not.toThrow();
+            // Forty years reaches well past canon (22–26); two-week turns make whole lives slow to run here.
+            expect(() => playLife(content, seed, 40, { birthplace: b.id, race, gender }), `${b.id}/${race}/${gender}`).not.toThrow();
           }
         }
       }
     }
-  });
+  }, 90_000);
 
   it('an event whose choices are all hidden never fires', () => {
     const content = fixtureContent([
@@ -44,7 +46,7 @@ describe('soft-locks', () => {
       },
     ]);
     let s = freshLife();
-    for (let i = 0; i < 20; i++) s = ageUp(s, content);
+    for (let i = 0; i < 240; i++) s = advanceMonth(s, content);
     expect(s.eventHistory.locked).toBeUndefined();
     expect(s.pendingEvent).toBeNull();
   });
@@ -53,11 +55,11 @@ describe('soft-locks', () => {
     const content = fixtureContent([
       { id: 'gone', title: 'G', text: 'x', priority: true, choices: [{ text: 'ok', result: outcome('o') }] },
     ]);
-    const stuck = ageUp(freshLife(), content);
+    const stuck = advanceMonth(freshLife(), content);
     expect(stuck.pendingEvent).toEqual({ eventId: 'gone' });
     const freed = resolveChoice(stuck, EMPTY_CONTENT, 0);
     expect(freed.pendingEvent).toBeNull();
-    expect(ageUp(freed, EMPTY_CONTENT).year).toBe(freed.year + 1);
+    expect(advanceMonth(freed, EMPTY_CONTENT).date.month).toBe(freed.date.month + 1);
   });
 });
 
@@ -137,33 +139,38 @@ describe('cooldown semantics', () => {
   const content = (cooldown: number) =>
     fixtureContent([{ id: 'tick', title: 'T', text: 'x', priority: true, cooldown, effects: {} }]);
 
-  const firedYears = (cooldown: number) => {
+  /** Months (counted from the start) in which the event fired, over 12 years of turns. */
+  const firedMonths = (cooldown: number) => {
     let s = freshLife();
-    const years: number[] = [];
-    for (let i = 0; i < 12; i++) {
-      s = ageUp(s, content(cooldown));
-      if (s.eventHistory.tick === s.year) years.push(s.year);
+    const start = monthIndex(s.date);
+    const months: number[] = [];
+    for (let i = 0; i < 144 * 2; i++) {
+      const before = s.eventHistory.tick;
+      s = advanceTurn(s, content(cooldown));
+      if (s.eventHistory.tick !== before) months.push(monthIndex(s.eventHistory.tick!) - start);
     }
-    return years;
+    return months;
   };
 
-  it('cooldown 0 lets an event fire every year', () => {
-    const years = firedYears(0);
-    expect(years).toHaveLength(12);
+  it('cooldown 0 lets an event fire once a year', () => {
+    const months = firedMonths(0);
+    expect(months).toHaveLength(12);
+    expect(new Set(months.slice(1).map((m, i) => m - months[i]!))).toEqual(new Set([12]));
   });
 
   it('cooldown N spaces repeats exactly N years apart when nothing else competes', () => {
-    const years = firedYears(3);
-    const gaps = years.slice(1).map((y, i) => y - years[i]!);
+    const months = firedMonths(3);
+    const gaps = months.slice(1).map((m, i) => m - months[i]!);
     expect(gaps.length).toBeGreaterThan(1);
-    expect(new Set(gaps)).toEqual(new Set([3]));
+    expect(new Set(gaps)).toEqual(new Set([36]));
   });
 });
 
 describe('saves', () => {
   const asV3 = (s: GameState) => {
-    const { raceVariant: _, ...character } = s.character;
-    return { ...s, version: 3, character } as unknown as GameState;
+    const v9 = asV9(s);
+    const { raceVariant: _, ...character } = v9.character;
+    return { ...v9, version: 3, character } as unknown as GameState;
   };
 
   it('v3 → v4 applies the default variant’s stats and flags', () => {

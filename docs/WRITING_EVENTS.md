@@ -51,12 +51,12 @@ The header is the part between the two `---` lines.
 | `title` | yes | Shown at the top of the event. |
 | `when` | | Conditions: when the event can happen (see [Conditions](#conditions)). Leave it out for "any time". |
 | `tone` | | `story`, `good`, `bad` or `normal`. Story events get a gold border. |
-| `priority` | | `true` makes it a story beat: when eligible, it fires before any random event that year. |
+| `priority` | | `true` makes it a story beat: when eligible, it fires that month, ahead of any random event. |
 | `once` | | `true` means it happens at most once per life. |
-| `cooldown` | | Minimum years between repeats (repeating events wait at least 1 year anyway). |
+| `cooldown` | | Minimum years between repeats (repeating events wait at least 1 year, i.e. 12 months, anyway). |
 | `weight` | | How likely a random event is compared with others (default 10). Ignored for priority events. |
 
-**How events are picked:** each year, if any priority event is eligible, one of those fires. Otherwise there's a 75% chance that a random eligible event fires, chosen by weight.
+**How events are picked:** a turn is two weeks, and a turn shows at most one event (so two a month). Eligible priority events go first (if more are eligible, the rest wait for the next turn). Otherwise a random eligible event fires in about 17.5% of turns (about a third of months), chosen by weight. That chance is halved in childhood (under 12) and halved again after four busy turns in a row, so the feed stays calm. Date conditions and cooldowns still count in months.
 
 ---
 
@@ -129,7 +129,7 @@ You slip halfway up.
 | 25 | Very hard | 5% | 5% | 5% |
 | 30 | Nearly impossible | 5% | 5% | 5% |
 
-A natural 20 always succeeds and a natural 1 always fails, so nothing is ever 0% or 100%. Scores go up to 30, so DC 25–30 is for characters far beyond normal humans.
+A natural 20 always succeeds and a natural 1 always fails, so nothing is ever 0% or 100%. Scores go up to 30, so DC 25–30 is for characters far beyond normal humans. Training and level-up points stop at 25 for a human (the natural limit + 5), so only **fights against stronger opponents and events** reach 26–30: a stat reward of `strength +1` is a big deal for a strong character. A point costs far more past the natural limit (about 200 progress at 25), so `strength progress +40` is a solid lesson for a child and a nudge for a monster. Like any event effect, progress can go past the wall.
 
 **Advantage and disadvantage:** roll twice and keep the better or the worse roll. The condition uses the `when` format:
 
@@ -152,6 +152,8 @@ Stat names can be shortened: `str`, `agi`, `end`, `int`, `cha`, `wil`.
 | Condition | Examples | Meaning |
 |---|---|---|
 | `year` | `1520`, `1520+`, `1518-1522`, `<=1519` | The in-game year |
+| `date` | `1522-02`, `1522-02+`, `1522-02 to 1523-10`, `"<=1523-10"` | A calendar window by month (`YYYY-MM`, inclusive). Quote the `<=` form. |
+| `month` | `12`, `[12, 1, 2]` | Only in these months (1 = January), e.g. a winter festival |
 | `age` | `7-12`, `30+` | The character's age |
 | `birthplace` | `flevance`, `[ohara, flevance]` | Where they were born |
 | `region` | `east_blue`, `[paradise, new_world]` | Where they are (currently always their home region) |
@@ -182,6 +184,7 @@ Effects go on a line starting with `→` (or `->`), separated by commas. You can
 | Effect | Example |
 |---|---|
 | Stats | `strength +1`, `int -2` |
+| Training progress | `strength progress +40` (toward the next point; meaningful at any score) |
 | Health (0–100) | `health -20` |
 | Experience | `xp +50` (levels up and grants ability score improvements) |
 | Money | `berries +1,000` or `฿ +1,000` |
@@ -274,7 +277,7 @@ A default character is born in **1500** and their life starts at **6, in 1506**.
 | 1516 | 16 | Enel takes Skypiea |
 | 1519 | 19 | Alabasta drought begins |
 | 1522 | 22 | Luffy sets sail |
-| 1524 | 24 | Timeskip ends |
+| 1524 | 24 | Timeskip ends (manga; 1525 on the stretched calendar) |
 
 The Workshop's Coverage tab shows how many events each year has.
 
@@ -288,11 +291,11 @@ Run `npm run workshop`, or start the game with `npm run dev` and choose **Menu �
   - Search every event and filter by file. Click a file name to open it in VS Code at the right line.
   - See each event's conditions ticked or crossed for the test character, and each check's odds.
   - Press **▶ Play** to run the event in a game window. Checks get **Roll**, **✓ Success** and **✗ Failure** buttons, so you can read both branches. Afterwards it lists exactly what changed.
-- **Test character** (right side): birthplace, race, age (the year follows from it), stats, money, fruit and flags. Tick **Can fire** above the event list to see only events that could fire for them this year.
+- **Test character** (right side): birthplace, race, age and month (the date follows from them; the test character's birthday is in January), stats, money, fruit and flags. Tick **Can fire** above the event list to see only events that could fire for them this month.
 - **Coverage tab:**
   - Events no character can ever reach.
   - Flags that are checked but never set (usually a typo), and flags set but never checked.
-  - A year-by-year timeline next to canon events.
+  - A year-by-year timeline next to canon events (a `date` window counts in every year it touches).
 - **Problems:** a mistake in any file shows at the top with its file and line. While you're writing, the game skips the broken event instead of crashing. The tests and `npm run build` refuse to pass until it's fixed.
 - **Template:** **Copy new-event template** puts a ready-to-fill event on your clipboard.
 

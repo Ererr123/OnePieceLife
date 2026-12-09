@@ -1,6 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
-import { ACTIONS } from '../engine/life';
-import { FACTIONS, STAT_KEYS, type GameState } from '../engine/types';
+import {
+  blockedReason,
+  EXHAUSTED_FATIGUE,
+  getActivity,
+  SUBJECT_NAMES,
+  TIRED_FATIGUE,
+  TRAIN_LABELS,
+} from '../engine/activities';
+import { ActivityPicker } from './ActivityPicker';
+import { combatRating, momentumBonus, powerTier, TEACHER_LABELS } from '../engine/growth';
+import { formatBirthday, formatStamp, formatTurn } from '../engine/clock';
+import { CharacterSheet } from './CharacterSheet';
+import { FACTIONS, STAT_KEYS, SUBJECTS, type GameState, type StatKey, type Teacher } from '../engine/types';
 import { useGame } from '../store/gameStore';
 import { EventModal } from './EventModal';
 import { BIRTHPLACES_BY_ID } from '../content/birthplaces';
@@ -8,13 +19,13 @@ import { getRace } from '../content/races';
 import { fruitName, fruitValue } from '../content/devilFruits';
 import { formatBerries, GENDER_LABELS, RACE_LABELS, REGION_LABELS, STAT_LABELS } from './labels';
 import { WantedPoster } from './WantedPoster';
-import { PortraitPicker } from './PortraitPicker';
 import {
   formatModifier,
   levelForXp,
   naturalLimit,
   nextThreshold,
   STAT_MAX,
+  trainingWall,
   XP_TABLE,
   xpForNextLevel,
 } from '../engine/stats';
@@ -27,13 +38,11 @@ const TONE_CLASS = {
 } as const;
 
 export function GameScreen({ game }: { game: GameState }) {
-  const ageUp = useGame((s) => s.ageUp);
-  const act = useGame((s) => s.act);
   const improve = useGame((s) => s.improve);
-  const setPortrait = useGame((s) => s.setPortrait);
   const ch = game.character;
   const variantName = getRace(ch.race).variants?.find((v) => v.id === ch.raceVariant)?.name;
   const logEnd = useRef<HTMLDivElement>(null);
+  const [sheetOpen, setSheetOpen] = useState(false);
 
   // Keyed on the log array, not its length: once the log hits its cap the
   // length stops changing but new entries keep arriving.
@@ -45,14 +54,22 @@ export function GameScreen({ game }: { game: GameState }) {
     <div className="grid gap-4 md:grid-cols-[18rem_1fr]">
       <aside className="panel space-y-4 p-4">
         <div>
-          <WantedPoster character={ch} />
-          {ch.alive && (
-            <div className="mt-3">
-              <PortraitPicker value={ch.portrait} onChange={setPortrait} />
-            </div>
-          )}
+          <button
+            type="button"
+            className="block w-full cursor-pointer rounded transition hover:brightness-105 focus-visible:outline-2 focus-visible:outline-straw"
+            onClick={() => setSheetOpen(true)}
+            title="Open your character sheet"
+            aria-label="Open your character sheet"
+          >
+            <WantedPoster character={ch} />
+          </button>
+          <button className="btn mt-2 w-full text-xs" onClick={() => setSheetOpen(true)}>
+            Character sheet
+          </button>
           <div className="mt-3 text-sm text-ink-soft">
-            Age {ch.age} · Year {game.year}
+            Age {ch.age} · {formatTurn(game.date, game.half)}
+          </div>
+          <div className="text-sm text-ink-soft">Born {formatBirthday(ch.birthDay, ch.birthMonth, ch.birthYear)}
           </div>
           <div className="text-sm text-ink-soft">
             {`${GENDER_LABELS[ch.gender]} ${RACE_LABELS[ch.race]}${variantName ? ` (${variantName})` : ''}`}
@@ -60,20 +77,22 @@ export function GameScreen({ game }: { game: GameState }) {
           </div>
         </div>
 
-        <div>
-          <div className="flex justify-between text-sm">
-            <span>Health</span>
-            <span>{ch.health}/100</span>
-          </div>
-          <div className="mt-1 h-2 overflow-hidden rounded bg-ink/10">
-            <div
-              className={`h-full ${ch.health > 50 ? 'bg-moss' : ch.health > 20 ? 'bg-straw' : 'bg-blood'}`}
-              style={{ width: `${ch.health}%` }}
-            />
-          </div>
-        </div>
+        <Meter label="Health" value={ch.health} color={ch.health > 50 ? 'bg-moss' : ch.health > 20 ? 'bg-straw' : 'bg-blood'} />
+        <Meter
+          label="Fatigue"
+          value={ch.fatigue}
+          color={ch.fatigue > 70 ? 'bg-blood' : 'bg-sea'}
+          title="Fights and hard work tire you; living a little and resting recover. Past 70 training gives half progress, from 85 a quarter; at 100 you collapse."
+        />
+        <Meter
+          label="Morale"
+          value={ch.morale}
+          color={ch.morale < 25 ? 'bg-blood' : 'bg-straw'}
+          title="Living a little and resting lift it; grinding wears it down. Below 25 training suffers; above 75 you train 10% better."
+        />
 
         <LevelBar xp={ch.xp} />
+        <CombatRating game={game} />
 
         {ch.asiPoints > 0 && (
           <p className="rounded-md bg-straw/20 px-2 py-1 text-xs font-semibold">
@@ -84,7 +103,8 @@ export function GameScreen({ game }: { game: GameState }) {
         <ul className="space-y-1.5 text-sm">
           {STAT_KEYS.map((k) => {
             const limit = naturalLimit(ch, k);
-            const maxed = ch.stats[k] >= STAT_MAX;
+            const wall = trainingWall(ch, k);
+            const maxed = ch.stats[k] >= wall;
             const beyond = ch.stats[k] >= limit;
             const need = nextThreshold(ch, k);
             return (
@@ -92,7 +112,7 @@ export function GameScreen({ game }: { game: GameState }) {
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-ink-soft">{STAT_LABELS[k]}</span>
                   <span className="flex items-center gap-2">
-                    <span className="font-mono font-bold" title={`Natural limit ${limit}; training past it is twice as slow`}>
+                    <span className="font-mono font-bold" title={`Natural limit ${limit}: training past it is much slower. Training wall ${wall}: training can't go higher.`}>
                       {ch.stats[k]} <span className="text-xs text-ink-soft">({formatModifier(ch.stats[k])})</span>
                     </span>
                     {ch.asiPoints > 0 && (
@@ -109,7 +129,7 @@ export function GameScreen({ game }: { game: GameState }) {
                 </div>
                 <div
                   className="mt-0.5 h-1 overflow-hidden rounded bg-ink/10"
-                  title={maxed ? 'Maxed out' : `Training ${ch.training[k]}/${need}${beyond ? ' (past your natural limit)' : ''}`}
+                  title={maxed ? (ch.stats[k] >= STAT_MAX ? 'At the maximum' : 'At the training wall: only fights against stronger opponents and events can raise it now') : `Training ${ch.training[k]}/${need}${beyond ? ' (past your natural limit)' : ''}`}
                 >
                   <div
                     className={`h-full ${beyond ? 'bg-straw' : 'bg-sea'}`}
@@ -120,6 +140,14 @@ export function GameScreen({ game }: { game: GameState }) {
             );
           })}
         </ul>
+
+        {SUBJECTS.some((k) => ch.subjects[k] > 0) && (
+          <dl className="space-y-1 border-t border-ink/15 pt-3 text-sm">
+            {SUBJECTS.filter((k) => ch.subjects[k] > 0).map((k) => (
+              <Row key={k} label={SUBJECT_NAMES[k]} value={`${ch.subjects[k]}/100`} />
+            ))}
+          </dl>
+        )}
 
         <dl className="space-y-1 border-t border-ink/15 pt-3 text-sm">
           <Row label="Berries" value={formatBerries(ch.berries)} />
@@ -137,7 +165,9 @@ export function GameScreen({ game }: { game: GameState }) {
           <ol className="space-y-2">
             {game.log.map((entry, i) => (
               <li key={i} className={`border-l-4 py-1 pl-3 text-sm ${TONE_CLASS[entry.tone ?? 'normal']}`}>
-                <span className="mr-2 font-mono text-xs text-ink-soft">age {entry.age}</span>
+                <span className="mr-2 font-mono text-xs text-ink-soft" title={`Age ${entry.age}`}>
+                  {entry.month ? formatStamp({ year: entry.year, month: entry.month }, entry.half) : entry.year}
+                </span>
                 {entry.text}
               </li>
             ))}
@@ -145,30 +175,130 @@ export function GameScreen({ game }: { game: GameState }) {
           <div ref={logEnd} />
         </section>
 
-        <section className="panel space-y-3 p-4">
-          <div className="flex items-baseline justify-between">
-            <h3 className="font-display font-bold">This Year</h3>
-            <span className="text-sm text-ink-soft">{game.actionsLeft} actions left</span>
-          </div>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            {ACTIONS.filter((a) => ch.age >= a.minAge).map((a) => (
-              <button
-                key={a.id}
-                className="btn"
-                disabled={game.actionsLeft <= 0 || !!game.pendingEvent}
-                onClick={() => act(a.id)}
-              >
-                {a.label}
-              </button>
-            ))}
-          </div>
-          <button className="btn-primary w-full" onClick={ageUp} disabled={!!game.pendingEvent}>
-            Age Up →
-          </button>
-        </section>
+        <TurnPanel game={game} />
       </main>
 
       {game.pendingEvent && <EventModal game={game} />}
+      {sheetOpen && <CharacterSheet game={game} onClose={() => setSheetOpen(false)} />}
+    </div>
+  );
+}
+
+/** What you do these two weeks, and the button that moves time. */
+function TurnPanel({ game }: { game: GameState }) {
+  const advance = useGame((s) => s.advance);
+  const setAction = useGame((s) => s.setAction);
+  const setTeacher = useGame((s) => s.setTeacher);
+  const stopNote = useGame((s) => s.stopNote);
+  const ch = game.character;
+  const locked = !ch.alive || !!game.pendingEvent;
+  const inBed = ch.bedridden > 0;
+  const blocked = inBed ? null : blockedReason(ch, game.action);
+  const action = getActivity(game.action);
+  const regimen = game.action.startsWith('train_') ? (game.action.slice('train_'.length) as StatKey) : null;
+
+  return (
+    <section className="panel space-y-4 p-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h3 className="font-display text-xl font-bold">{formatTurn(game.date, game.half)}</h3>
+        <span className="text-sm text-ink-soft">What will you do these two weeks?</span>
+      </div>
+
+      {inBed ? (
+        <p className="rounded-md bg-blood/10 px-3 py-2 text-sm">
+          You're in bed recovering for the next {ch.bedridden * 2} weeks. There's nothing to do but rest.
+        </p>
+      ) : (
+        <ActivityPicker
+          ch={ch}
+          value={game.action}
+          disabled={locked}
+          onPick={setAction}
+          extras={{ fight: <DojoChoice teacher={ch.teacher} locked={locked} onChange={setTeacher} /> }}
+        />
+      )}
+
+      {!inBed && ch.fatigue >= EXHAUSTED_FATIGUE && action.strenuous && (
+        <p className="rounded-md bg-blood/10 px-3 py-2 text-xs">
+          You're exhausted ({Math.round(ch.fatigue)} fatigue): training gives a quarter of its usual progress, and at 100 you'll
+          collapse and spend a month in bed.
+        </p>
+      )}
+      {!inBed && ch.fatigue > TIRED_FATIGUE && ch.fatigue < EXHAUSTED_FATIGUE && action.strenuous && (
+        <p className="rounded-md bg-straw/20 px-3 py-2 text-xs">You're tired ({Math.round(ch.fatigue)} fatigue): training gives half its usual progress.</p>
+      )}
+      {regimen && ch.momentum[regimen] > 0 && (
+        <p
+          className="text-xs text-ink-soft"
+          title="Keeping the same drills up month after month: +10% after 3 months, +20% after 6, +30% after 12. A month without them drops one step."
+        >
+          {TRAIN_LABELS[regimen]}: {ch.momentum[regimen]} month{ch.momentum[regimen] === 1 ? '' : 's'} in a row
+          {momentumBonus(ch.momentum[regimen]) > 0 && ` (+${Math.round(momentumBonus(ch.momentum[regimen]) * 100)}%)`}
+        </p>
+      )}
+
+      {blocked && !locked && <p className="text-sm font-semibold text-blood">{blocked} Pick something else to go on.</p>}
+      <button className="btn-primary w-full" disabled={locked || !!blocked} onClick={() => advance({ kind: 'turns', count: 1 })}>
+        Next two weeks →
+      </button>
+      {stopNote && <p className="text-sm text-ink-soft">{stopNote}</p>}
+    </section>
+  );
+}
+
+/** On the Fight tab: joining or leaving the local dojo, which is what lets you spar. */
+function DojoChoice({ teacher, locked, onChange }: { teacher: Teacher; locked: boolean; onChange: (t: Teacher) => void }) {
+  if (teacher !== 'self' && teacher !== 'dojo') {
+    return <p className="mt-2 rounded-md bg-straw/20 px-3 py-2 text-xs">You train under {TEACHER_LABELS[teacher].toLowerCase()}.</p>;
+  }
+  const member = teacher === 'dojo';
+  return (
+    <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-md bg-straw/20 px-3 py-2 text-xs">
+      <span>{member ? "You're a student at the local dojo." : "There's a dojo in town. Join it to spar with its students."}</span>
+      <button
+        className="btn px-2 py-1 text-xs"
+        disabled={locked}
+        onClick={() => onChange(member ? 'self' : 'dojo')}
+      >
+        {member ? 'Leave the dojo' : 'Join the dojo'}
+      </button>
+    </div>
+  );
+}
+
+/** How dangerous you are, and the tier that makes you (docs/design/14-power-benchmarks.md). */
+function CombatRating({ game }: { game: GameState }) {
+  const ch = game.character;
+  const rating = combatRating(ch);
+  const { name } = powerTier(rating);
+  const fought = ch.fights.won + ch.fights.lost;
+  return (
+    <div
+      className="text-sm"
+      title="Your four combat modifiers plus half your level. Fights teach most against opponents at or above it, and nothing against those far below."
+    >
+      <div className="flex justify-between">
+        <span>Combat rating</span>
+        <span className="font-mono font-bold">{rating}</span>
+      </div>
+      <div className="text-xs text-ink-soft">
+        {name}
+        {fought > 0 && ` · street fights won ${ch.fights.won} of ${fought}`}
+      </div>
+    </div>
+  );
+}
+
+function Meter({ label, value, color, title }: { label: string; value: number; color: string; title?: string }) {
+  return (
+    <div title={title}>
+      <div className="flex justify-between text-sm">
+        <span>{label}</span>
+        <span>{value}/100</span>
+      </div>
+      <div className="mt-1 h-2 overflow-hidden rounded bg-ink/10">
+        <div className={`h-full ${color}`} style={{ width: `${value}%` }} />
+      </div>
     </div>
   );
 }

@@ -35,4 +35,4 @@ weight: 10
 cooldown: 2
 ---
 Choiceless events apply their effects right away.
-→ strength +1
+→ strength progress +20

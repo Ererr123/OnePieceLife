@@ -2,23 +2,11 @@
 
 ## Berries
 
-Berries (฿) already exist. With monthly turns they need a real economy: income, upkeep and things worth buying.
+Berries (฿) already exist. They need a real economy: income and things worth buying.
 
-### Monthly upkeep
+### No living costs (decided 2026-12-08)
 
-Every month you pay **living costs** based on where you are and how you live:
-
-| Lifestyle | Cost per month (guide) | Effect |
-|---|---|---|
-| **Destitute** | 0 | Health and morale drain; crime events |
-| **Poor** | 3,000 ฿ | Small morale drain |
-| **Modest** | 10,000 ฿ | Neutral |
-| **Comfortable** | 40,000 ฿ | Morale +; better recovery |
-| **Lavish** | 200,000 ฿+ | Morale ++; fame +; attracts thieves |
-
-Islands multiply costs: Mary Geoise ×5, Sabaody ×2, Water 7 ×1.5, East Blue villages ×0.5. At sea, costs are **supplies** for the crew (food, water, repairs) instead.
-
-**Children** (under 12) have no upkeep: they live with whoever's raising them, and the opening scene sets up a carer (an orphanage, a guardian, Dadan's bandits).
+There is **no monthly upkeep**: no lifestyles, no rent, no carer age, and a dojo is free. An earlier build charged living costs by lifestyle from 12 (later, a carer kept you free until 16), but it wasn't fun or interesting, so it was removed (save v16). Money comes from work, odd jobs and fight purses, and is for things worth buying (gear, a ship, fruit, bribes) as those arrive. If costs come back, they should be **things you choose to buy**, not a tax on time passing. (At sea, crew supplies may still be worth a design pass in Phase 2.)
 
 ### Income
 
@@ -104,6 +92,5 @@ Faction standing runs from -100 to 100. Many choices affect several factions at 
 ## How this fits the current engine
 
 - `berries`, `bounty`, `startingBounty` and `reputation` exist. `reputation` widens from 3 factions to the list above, with a migration that maps the old values across.
-- New state: `fame`, `lifestyle`, `businesses`, `assets`, `ship`.
+- New state: `fame`, `businesses`, `assets`, `ship`.
 - Conditions gain `fame`, `netWorth`, a wider `reputation`; effects gain `fame`, `buyBusiness`, `posterOnlyAlive`.
-- Monthly upkeep runs in the month tick ([01](01-time-and-turns.md#anatomy-of-a-month)).
